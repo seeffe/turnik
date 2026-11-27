@@ -7,10 +7,51 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="dark">
 <title>Турник</title>
+<link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#0f1115;--s1:#171a21;--s2:#1f232c;--s3:#2c323e;--tx:#e8eaed;--mu:#a3abb9;--ac:#4ade80;--acd:rgba(74,222,128,.38);--acb:rgba(74,222,128,.13);--warn:#f5b84a;--bad:#f87171;--tabh:64px}
+:root{--bg:#0f1115;--s1:#171a21;--s2:#1f232c;--s3:#2c323e;--tx:#e8eaed;--mu:#a3abb9;--ac:#4ade80;--acd:rgba(74,222,128,.38);--acb:rgba(74,222,128,.13);--warn:#f5b84a;--bad:#f87171;--tabh:64px;--ff:system-ui,Roboto,"Segoe UI",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,Roboto,"Segoe UI",sans-serif}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 var(--ff)}
+button,input,textarea{font-family:var(--ff)}
+.ic{width:24px;height:24px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;display:block}
+.row>*{min-width:0}
+.list li>*{min-width:0;overflow-wrap:break-word;hyphens:auto}
+.list li>:first-child{flex:1 1 55%}
+.list li>:last-child:not(:first-child){flex:0 1 auto;max-width:48%}
+.q{background:var(--s1);border:1px solid var(--s3);border-radius:18px;padding:14px;margin:0 0 12px}
+.q-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 10px}
+.q-h b{font-size:17px;font-weight:600}
+.q-h span{color:var(--mu);font-size:14px;text-align:right}
+.seg.s5{display:grid;grid-template-columns:repeat(6,1fr)}
+.seg.s5 button{grid-column:span 2}
+.seg.s5 button:nth-child(n+4){grid-column:span 3}
+.seg button small{display:block;font-size:12px;font-weight:500;color:var(--mu);margin-top:2px}
+.seg button.on small{color:inherit;opacity:.8}
+.check{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 16px/1.3 var(--ff);text-align:left;margin-top:8px;cursor:pointer}
+.check .box{width:28px;height:28px;border-radius:8px;border:2px solid var(--mu);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:transparent}
+.check.on{border-color:var(--ac)}
+.check.on .box{background:var(--ac);border-color:var(--ac);color:#08170d}
+.check .box .ic{width:18px;height:18px;stroke-width:3.5}
+.check small{display:block;color:var(--mu);font-size:13px}
+.temp{display:grid;grid-template-columns:56px 56px 1fr 56px 56px;gap:8px;align-items:center;margin-top:10px}
+.temp button{min-height:56px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 16px var(--ff);padding:0}
+.temp .sv{text-align:center;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.facts span{background:var(--s2);border-radius:10px;padding:6px 10px;font-size:14px}
+.wu{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border-radius:14px;border:1px solid var(--s3);background:var(--s1);color:var(--tx);text-align:left;margin-bottom:8px;font:inherit;cursor:pointer}
+.wu .box{width:30px;height:30px;border-radius:50%;border:2px solid var(--mu);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:transparent}
+.wu.on{opacity:.6}
+.wu.on .box{background:var(--ac);border-color:var(--ac);color:#08170d}
+.wu .box .ic{width:18px;height:18px;stroke-width:3.5}
+.wu .txt{flex:1;min-width:0}
+.wu .txt small{display:block;color:var(--mu);font-size:14px;line-height:1.3}
+.wu .dur{color:var(--mu);font-size:14px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.wu .play{flex:0 0 auto;min-width:64px;min-height:48px;border-radius:12px;border:1px solid var(--ac);background:var(--acb);color:var(--ac);font:700 15px var(--ff);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px}
+.wu .play .ic{width:16px;height:16px}
+.alt{display:block;width:100%;text-align:left;background:var(--s2);border:1px solid var(--s3);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:var(--tx);font:600 16px/1.3 var(--ff);min-height:56px}
+.alt small{display:block;color:var(--mu);font-weight:400;font-size:13px;margin-top:2px}
+#modal .mbox{max-height:88vh;overflow-y:auto}
 body{max-width:480px;margin:0 auto;overflow-x:hidden;overscroll-behavior-y:contain}
 #app{padding:14px 16px calc(var(--pb,24px) + env(safe-area-inset-bottom))}
 h1{font-size:26px;margin:4px 0 12px;line-height:1.2}
@@ -21,7 +62,7 @@ p{margin:6px 0}
 .card{background:var(--s1);border:1px solid var(--s3);border-radius:18px;padding:16px;margin:0 0 12px}
 .row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
 .col{display:flex;flex-direction:column;gap:10px}
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;width:100%;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 17px/1.2 inherit;padding:8px 16px;cursor:pointer;text-align:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;width:100%;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 17px/1.2 var(--ff);padding:8px 16px;cursor:pointer;text-align:center}
 .btn:active{transform:scale(.98)}
 .btn.pri{background:var(--ac);color:#08170d;border:0;font-size:19px;font-weight:700}
 .btn.ghost{background:transparent}
@@ -32,14 +73,18 @@ body.tabs #bar{bottom:var(--tabh);padding-bottom:10px}
 #bar:empty{display:none}
 #tabs{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#12151b;border-top:1px solid var(--s3);display:none;z-index:21}
 body.tabs #tabs{display:flex}
-#tabs button{flex:1;background:none;border:0;color:var(--mu);font:500 11px inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px}
+#tabs button{flex:1;background:none;border:0;color:var(--mu);font:500 12px var(--ff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:0 2px}
 #tabs button.on{color:var(--ac)}
-#tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.seg{display:flex;flex-wrap:wrap;gap:8px}
-.seg button{flex:1 1 30%;min-height:56px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 16px inherit;padding:6px 8px}
+#tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.seg{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:8px}
+.seg button{min-width:0;min-height:56px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 16px/1.15 var(--ff);padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-wrap:anywhere}
 .seg button.on{background:var(--acb);border-color:var(--ac);color:var(--ac)}
-.stepper{display:grid;grid-template-columns:76px 1fr 76px;gap:10px;align-items:center}
-.stepper .sb{min-height:64px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 34px/1 inherit}
+.stepper{display:grid;grid-template-columns:72px 1fr 72px;gap:10px;align-items:center}
+.stepper .sb{min-height:64px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 34px/1 var(--ff);display:flex;align-items:center;justify-content:center;padding:0}
+.stepper .sb .ic{width:28px;height:28px;stroke-width:3}
+.stepper.sm{grid-template-columns:56px 64px 56px;gap:6px}
+.stepper.sm .sb{min-height:56px}
+.stepper.sm .sv{font-size:20px}
 .stepper .sv{text-align:center;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
 .stepper .sv small{display:block;font-size:13px;font-weight:500;color:var(--mu)}
 .stepper.big .sv{font-size:56px;line-height:1}
@@ -54,7 +99,7 @@ body.tabs #tabs{display:flex}
 .list li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--s3)}
 .list li:last-child{border-bottom:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 15px inherit}
+.chip{flex:0 0 auto;min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 15px var(--ff)}
 .chip.on{background:var(--acb);border-color:var(--ac);color:var(--ac)}
 .tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:10px;background:var(--s2);color:var(--mu);margin:2px 4px 2px 0}
 .big{font-size:44px;font-weight:800;line-height:1.05}
@@ -64,7 +109,8 @@ body.tabs #tabs{display:flex}
 .stat span{color:var(--mu);font-size:14px}
 .whead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .whead .t{flex:1;font-weight:600}
-.iconb{min-width:56px;min-height:56px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font-size:22px}
+.iconb{min-width:56px;min-height:56px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}
+.iconb.sm{min-width:48px;min-height:48px}
 .dots{display:flex;gap:6px;margin:0 0 12px}
 .dots button{flex:1;height:14px;min-height:14px;border-radius:7px;border:0;background:var(--s3);padding:0}
 .dots button.done{background:var(--ac)}
@@ -76,12 +122,12 @@ body.tabs #tabs{display:flex}
 .setc.ok{background:var(--acb);color:var(--ac)}
 .setc.low{background:#2a2416;color:var(--warn)}
 .setc.next{outline:2px solid var(--tx)}
-.toggle{min-height:56px;width:100%;border-radius:14px;border:1px dashed var(--s3);background:transparent;color:var(--mu);font:600 16px inherit;margin-top:10px}
+.toggle{min-height:56px;width:100%;border-radius:14px;border:1px dashed var(--s3);background:transparent;color:var(--mu);font:600 16px var(--ff);margin-top:10px}
 .toggle.on{border-style:solid;border-color:var(--warn);color:var(--warn);background:#2a2416}
 .player .figw{background:#0b0d11;border-radius:14px;border:1px solid var(--s3)}
 .player svg.fig{display:block;width:100%;height:auto;max-height:240px}
 .pctl{display:grid;grid-template-columns:1fr auto auto 1fr;gap:8px;margin-top:8px}
-.pctl button{min-height:56px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 15px inherit;padding:0 12px}
+.pctl button{min-height:56px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 15px var(--ff);padding:0 12px}
 .pctl button.on{color:var(--ac);border-color:var(--ac)}
 .mmap{display:flex;justify-content:center;gap:18px;margin-top:10px}
 .mmap figure{margin:0;text-align:center;font-size:12px;color:var(--mu)}
@@ -99,12 +145,13 @@ ul.tips{margin:4px 0;padding-left:20px}ul.tips li{margin:4px 0}
 #modal .mbox{background:var(--s1);border:1px solid var(--s3);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:480px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#2c323e;color:var(--tx);padding:12px 18px;border-radius:14px;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 #toast.show{opacity:1}
-input[type=date],input[type=text],textarea{width:100%;min-height:56px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:16px inherit;padding:12px}
+input[type=date],input[type=text],textarea{width:100%;min-height:56px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:16px var(--ff);padding:12px}
 textarea{min-height:96px;resize:vertical}
 .chart{width:100%;height:auto;display:block}
 .chart text{fill:var(--mu);font-size:11px;font-family:inherit}
 .hide{display:none!important}
-.kv{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--s3)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--s3)}
+.kv>span:first-child{min-width:0;overflow-wrap:anywhere}
 .kv:last-child{border:0}
 .lib-item{display:block;width:100%;text-align:left;background:var(--s1);border:1px solid var(--s3);border-radius:16px;padding:14px;margin-bottom:10px;color:var(--tx);font:inherit;min-height:56px}
 .prog{height:12px;background:var(--s3);border-radius:6px;overflow:hidden;margin:8px 0}
@@ -127,7 +174,7 @@ textarea{min-height:96px;resize:vertical}
    КОНФИГ ПРОГРАММЫ — правь здесь
    ===================================================================== */
 const CONFIG = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   perWeek: 3,                                   // тренировок в «неделе» блока
   setsLadder: {1:2, 2:3, 3:3, 4:2},             // подходы для pct60 / fixed / hold
   week3RepBonus: 1,                             // +1 повтор к формуле на нед.3
@@ -229,6 +276,59 @@ const CONFIG = {
     lsit_tuck:'Одна нога выпрямлена', bulgarian:'Медленнее опускание 3 с', pushup_decline:'Пауза 1 с внизу',
     ring_row_feet:'Пауза 2 с вверху'
   },
+
+  /* Альтернативы для кнопки «Заменить» (снаряд занят, кольца высоко и т.п.).
+     Показываются вместе с регрессиями; недоступные (блок, резинка) отфильтровываются. */
+  alternatives: {
+    pullup: ['chinup','pullup_band','pullup_feet','aus_row'],
+    chinup: ['pullup','pullup_band','pullup_feet','aus_row'],
+    pullup_band: ['pullup_feet','aus_row'],
+    pullup_feet: ['aus_row','pullup_band'],
+    aus_row: ['ring_row','pullup_feet'],
+    ring_row: ['aus_row','pullup_feet'],
+    ring_row_feet: ['aus_row','ring_row'],
+    dip: ['dip_negative','pushup_decline','pushup'],
+    dip_hold: ['pushup','pushup_incline'],
+    dip_negative: ['dip_hold','pushup'],
+    pushup: ['pushup_incline','pushup_decline','dip'],
+    pushup_incline: ['pushup'],
+    pushup_decline: ['pushup','pike'],
+    pike: ['pushup_decline','pushup'],
+    squat: ['reverse_lunge','squat_pause'],
+    squat_pause: ['squat','bulgarian'],
+    reverse_lunge: ['squat','bulgarian'],
+    bulgarian: ['reverse_lunge','squat_pause'],
+    knee_raise: ['reverse_crunch','hollow','leg_raise'],
+    leg_raise: ['knee_raise','reverse_crunch'],
+    reverse_crunch: ['hollow','knee_raise'],
+    hollow: ['reverse_crunch','lsit_tuck'],
+    lsit_tuck: ['hollow','knee_raise']
+  },
+
+  /* Разминка. Длительность зависит от места, температуры и пробежки до площадки. */
+  warmup: {
+    runMin: 5,                                  // бег до площадки ~5 мин в среднем темпе
+    pulseSec: 150,                              // общий разогрев, если не бежал
+    pulseColdAdd: [[5,60],[-5,60]],             // +60 с при t < 5°, ещё +60 с при t < −5°
+    afterRunColdSec: [[0,60]],                  // после пробежки: при t < 0° ещё 1 мин (пока снял куртку — остыл)
+    jointMult: [[20,0.8],[10,1],[0,1.3],[-99,1.6]],   // [от t°, множитель суставной части]
+    items: [
+      {id:'neck',      name:'Шея: наклоны и повороты', note:'по 5 в каждую сторону', sec:30, joint:true},
+      {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true},
+      {id:'wrists',    name:'Запястья и локти',        note:'круги в замке, мягкий упор на ладони', sec:40, joint:true},
+      {id:'hips',      name:'Таз и махи ногами',       note:'8 кругов + 8 махов на ногу', sec:50, joint:true},
+      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true},
+      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35},
+      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, bar:true, timed:true},
+      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:35, bar:true}
+    ]
+  },
+  cooldown: [
+    'Вис на перекладине 20–30 с — разгрузить позвоночник',
+    'Растяжка груди: ладонь на стойку, развернись от неё — по 20 с',
+    'Растяжка широчайших: держись за стойку, отведи таз назад — 20 с',
+    'Растяжка бедра стоя: пятка к ягодице — по 20 с'
+  ],
 
   muscles: {chest:'Грудь', delt:'Передняя дельта', triceps:'Трицепс', biceps:'Бицепс', lats:'Широчайшие',
     midback:'Середина спины', forearms:'Предплечья', abs:'Пресс', quads:'Квадрицепс', glutes:'Ягодицы',
@@ -418,6 +518,12 @@ const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
 const sum = a => a.reduce((x,y) => x+y, 0);
 const clone = o => JSON.parse(JSON.stringify(o));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const IC = {
+  back:'<path d="M15 5l-7 7 7 7"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>', next:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  minus:'<path d="M5 12h14"/>', plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  play:'<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>', swap:'<path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/>'
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -457,7 +563,8 @@ const DB = {
 function freshState(){
   return { schemaVersion: CONFIG.schemaVersion, createdAt: Date.now(), savedAt: 0,
     settings: { sound:true, vibration:true, rest:{...CONFIG.rest}, hasBand:false, corridor:[...CONFIG.bodyCorridor],
-      animCollapsed:false, animSpeed:1, lastExport:null, exportSnoozeUntil:0, variantOverrides:{} },
+      animCollapsed:false, animSpeed:1, lastExport:null, exportSnoozeUntil:0, variantOverrides:{},
+      pc:{place:'street', temp:10, ran:true} },
     maxes: {maxPullup:0, maxDip:0, maxPushup:0, maxRow:0},
     tests: [], sessions: [], bodyweight: [], current: null,
     flags: {forceTest:false, recalc:[], progress:[]} };
@@ -475,10 +582,12 @@ function migrate(s){
     if (s.current === undefined) s.current = null;
     v = 1;
   }
-  // будущие миграции: if (v < 2) { ...; v = 2; }
+  if (v < 2) { v = 2; }   // v2: разминка, место/температура в проверке, pc-настройки (поля добавляются ниже)
+  // будущие миграции: if (v < 3) { ...; v = 3; }
   s.settings = Object.assign({}, f.settings, s.settings);
   s.settings.rest = Object.assign({}, f.settings.rest, s.settings.rest);
   s.settings.variantOverrides = s.settings.variantOverrides || {};
+  s.settings.pc = Object.assign({}, f.settings.pc, s.settings.pc || {});
   s.flags = Object.assign({}, f.flags, s.flags);
   s.schemaVersion = v;
   return s;
@@ -594,24 +703,54 @@ function testExercises(){
 }
 function decide(pc, c){
   const P = CONFIG.precheck, notes = [];
-  const last = lastCounted();
+  const last = lastCounted(), street = pc.place !== 'home';
   if (last && daysBetween(last.date, ymd()) === 1) notes.push('Вчера была тренировка — нужен день отдыха. Можно проигнорировать.');
-  if (pc.shift === 'study') notes.push('Заочка: по плану сегодня отдых.');
+  if (pc.shift === 'study') notes.push('Учёба: по плану сегодня отдых.');
   if (pc.doms >= P.domsRest) return {kind:'rest', notes:[...notes, 'Крепатура 7+: сегодня отдых — 20–30 мин ходьбы. Тренировка переносится, ротация A/B не сдвигается.']};
-  if (pc.weather === 'wet') notes.push('Мокрый снаряд: перчатки, магнезия, осторожно с хватом.');
+  if (street) {
+    if (pc.wet) notes.push(pc.temp <= 1 ? 'Мокро и около нуля: на перекладине может быть наледь — проверь хват, перчатки обязательно.' : 'Мокрые снаряды: перчатки, вытри перекладину, осторожно с хватом.');
+    if (pc.temp <= -15) notes.push('Сильный мороз: отдых в куртке и шапке; немеют пальцы — заканчивай.');
+    else if (pc.temp < 5) notes.push('Холодно: отдыхай в куртке, снимай её только на подход.');
+    else if (pc.temp >= 27) notes.push('Жарко: возьми воду, отдыхай в тени.');
+  }
   if (c.next === 'test') {
-    if (pc.weather === 'ice') return {kind:'home', notes:[...notes, 'Лёд: тест переносим, сегодня домашняя версия.']};
+    if (!street) return {kind:'home', notes:[...notes, 'Дома нет перекладины — тест переносим, сегодня домашняя версия.']};
     if (pc.sleepH < P.sleepMini) notes.push('Сон < 6 ч — результат теста может быть ниже реального.');
     if (pc.doms >= P.domsReduce) notes.push('Крепатура 4–6 — тест может быть занижен.');
     return {kind:'test', notes};
   }
   let kind = 'train';
-  if (pc.weather === 'ice') { kind = 'home'; notes.push('Лёд: домашняя версия — отжимания, выпады, приседания, лодочка.'); }
+  if (!street) { kind = 'home'; notes.push('Дома: отжимания, выпады, приседания, лодочка.'); }
   if (pc.sleepH < P.sleepMini) { if (kind === 'train') kind = 'mini'; notes.push('Сон < 6 ч: мини-версия, 2 подхода (~25 мин).'); }
   if (pc.doms >= P.domsReduce) notes.push('Крепатура 4–6: −1 подход у всех упражнений, выпады → приседания.');
-  if (!notes.length || (kind === 'train' && pc.doms < P.domsReduce)) notes.push('Полная версия.');
+  if (kind === 'train' && pc.doms < P.domsReduce) notes.unshift('Полная версия.');
   return {kind, notes};
 }
+const stepVal = (tbl, t) => (tbl.find(([lim]) => t >= lim) || tbl[tbl.length - 1])[1];
+function buildWarmup(pc, ses){
+  const W = CONFIG.warmup, street = pc.place !== 'home', t = street ? pc.temp : 20, items = [];
+  let pulse, pulseNote;
+  if (street && pc.ran) { pulse = sum(W.afterRunColdSec.filter(([lim]) => t < lim).map(x => x[1])); pulseNote = 'после пробежки — чтобы не остыть'; }
+  else { pulse = W.pulseSec + (street ? sum(W.pulseColdAdd.filter(([lim]) => t < lim).map(x => x[1])) : 0); pulseNote = 'бег на месте, джампинг-джеки'; }
+  if (pulse) items.push({id:'pulse', name:'Общий разогрев', note:pulseNote, sec:pulse, timed:true});
+  const m = stepVal(W.jointMult, t);
+  W.items.forEach(it => {
+    if (it.bar && (!street || ses.type === 'home')) return;
+    items.push({id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:!!it.timed});
+  });
+  const f = ses.exercises[0];
+  if (f && ses.type === 'test') items.push({id:'ramp', name:'Подводящие подходы', note:'2 × 2 подтягивания, отдых 1 мин', sec:150});
+  else if (f) {
+    const n = f.unit === 'sec' ? Math.max(5, Math.round(nextTarget(f) / 2)) + ' с' : Math.max(1, Math.round(nextTarget(f) * 0.4)) + ' повт.';
+    items.push({id:'ramp', name:'Подводящий подход', note:`${exName(f.variant)}: ${n} вполсилы`, sec:45});
+  }
+  const tips = [];
+  if (street && pc.ran) tips.push(`Пробежка ~${W.runMin} мин засчитана как общий разогрев.`);
+  if (street && t < 5) tips.push('Разминайся в куртке, снимай её перед первым подходом.');
+  if (street && t < 0) tips.push('В мороз суставная часть длиннее — не спеши.');
+  return {items, tips, min:Math.max(1, Math.round(sum(items.map(i => i.sec)) / 60)), done:{}, timer:null};
+}
+const estMain = ses => Math.round(sum(ses.exercises.map(e => plannedSetsOf(e) * (40 + (e.rest || 90)))) / 60);
 function newSession(kind, pc, c){
   const plan = nextPlan();
   const ses = { id:'s'+uid(), date:ymd(), startedAt:Date.now(),
@@ -632,7 +771,7 @@ function plannedSetsOf(ex){ return ex.total ? Math.ceil(ex.total / ex.perSet) : 
 function targetText(ex){
   const u = ex.unit === 'sec' ? ' с' : '';
   const side = ex.perSide ? ' на ногу' : '';
-  if (ex.dosing === 'test') return 'Максимум повторов, чистая техника';
+  if (ex.dosing === 'test') return 'на максимум';
   if (ex.total) return `Сумма ${ex.total} · подходы по ${ex.perSet}`;
   const rng = ex.range && ex.range[0] !== ex.range[1] ? ` (${ex.range[0]}–${ex.range[1]})` : '';
   return `${ex.plannedSets} × ${ex.target}${u}${side}${rng}`;
@@ -977,11 +1116,11 @@ function scatter(pts, xlab, xr){
 const app = $('#app'), bar = $('#bar'), tabsEl = $('#tabs');
 let route = 'home', routeArg = null, ACT = {};
 const TABS = [
-  ['home', 'Главная', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],
-  ['progress', 'Прогресс', '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
-  ['library', 'Упражнения', '<circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M8 11h8M9 22l3-7 3 7"/>'],
-  ['weight', 'Вес', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 9a5 5 0 0 1 8 0l-3 3"/>'],
-  ['settings', 'Данные', '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>']
+  ['home', 'Главная', '<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'],
+  ['progress', 'Прогресс', '<path d="M3 20h18"/><path d="M5 15l4.5-5 4 3L20 6"/><path d="M15.5 6H20v4.5"/>'],
+  ['library', 'Упражнения', '<path d="M3 12h18"/><path d="M6.5 7v10M17.5 7v10"/><path d="M3.5 9.5v5M20.5 9.5v5"/>'],
+  ['weight', 'Вес', '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a5 5 0 0 1 8 0"/><path d="M12 11.5l1.8-2.6"/>'],
+  ['settings', 'Данные', '<ellipse cx="12" cy="6" rx="7.5" ry="2.8"/><path d="M4.5 6v12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V6"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>']
 ];
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -1052,7 +1191,7 @@ function renderHome(){
     const ses = S.current.session;
     app.innerHTML = `<h1>Турник</h1><div class="card"><h2>Незаконченная тренировка</h2>
       <p class="mu">${esc(sesTitle(ses))} · начата ${new Date(ses.startedAt).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}</p>
-      <p>Упражнение ${S.current.exIdx + 1} из ${ses.exercises.length}: ${esc(exName(ses.exercises[S.current.exIdx].variant))}</p></div>${remindersHTML()}`;
+      <p>${S.current.phase === 'warmup' ? 'Разминка' : `Упражнение ${S.current.exIdx + 1} из ${ses.exercises.length}: ${esc(exName(ses.exercises[S.current.exIdx].variant))}`}</p></div>${remindersHTML()}`;
     setBar(`<button class="btn pri" data-act="resume">Продолжить тренировку</button>`);
     ACT.resume = () => { Wake.on(); go('workout'); };
     return;
@@ -1078,27 +1217,39 @@ function sesTitle(s){ return ({test:'Тест', mini:'Мини ' + (s.plan || ''
 /* ---------- Проверка перед тренировкой ---------- */
 let PC = null;
 function renderPrecheck(){
-  if (!PC) { const l = S.sessions[S.sessions.length - 1]; PC = {shift:(l && l.precheck && l.precheck.shift) || 'off', sleepH:7, doms:0, weather:'dry'}; }
-  const c = cycle(), d = decide(PC, c);
-  const seg = (key, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${PC[key] === v ? 'on' : ''}" data-act="pc" data-arg="${key}|${v}">${l}</button>`).join('')}</div>`;
-  app.innerHTML = `<div class="whead"><button class="iconb" data-act="back" aria-label="Назад">←</button><div class="t">Проверка перед тренировкой</div></div>
-    <h3>Смена сегодня</h3>${seg('shift', [['s1','1-я (6–14)'],['s2','2-я (14–22)'],['night','Ночь'],['off','Выходной'],['study','Заочка']])}
-    <h3>Сон, часов</h3><div class="stepper"><button class="sb" data-act="pcs" data-arg="sleepH|-0.5">−</button><div class="sv">${fmt1(PC.sleepH)}<small>ч</small></div><button class="sb" data-act="pcs" data-arg="sleepH|0.5">+</button></div>
-    <h3>Крепатура 0–10</h3><div class="stepper"><button class="sb" data-act="pcs" data-arg="doms|-1">−</button><div class="sv">${PC.doms}<small>${PC.doms <= 3 ? 'норма' : PC.doms <= 6 ? 'умеренная' : 'сильная'}</small></div><button class="sb" data-act="pcs" data-arg="doms|1">+</button></div>
-    <h3>Погода</h3>${seg('weather', [['dry','Сухо'],['wet','Мокро'],['ice','Лёд']])}
-    <div class="card" style="margin-top:16px"><h2>${({rest:'Сегодня отдых', home:'Домашняя версия', mini:'Мини-версия', test:'Тест максимумов', train:`Тренировка ${nextPlan()}`})[d.kind]}</h2>
+  const D = S.settings.pc;
+  if (!PC) { const l = S.sessions[S.sessions.length - 1];
+    PC = {shift:(l && l.precheck && l.precheck.shift) || 'off', sleepH:7, doms:0, place:D.place, temp:D.temp, ran:D.ran, wet:false}; }
+  PC.weather = PC.place === 'home' ? 'home' : PC.wet ? 'wet' : 'dry';
+  const c = cycle(), d = decide(PC, c), street = PC.place !== 'home';
+  const seg = (key, opts, cls = '') => `<div class="seg ${cls}" style="--n:${opts.length}">${opts.map(([v, l, sub]) => `<button class="${PC[key] === v ? 'on' : ''}" data-act="pc" data-arg="${key}|${v}">${l}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
+  const step = (key, dv, val, unit) => `<div class="stepper"><button class="sb" data-act="pcs" data-arg="${key}|-${dv}" aria-label="Меньше">${ic('minus')}</button><div class="sv">${val}<small>${unit}</small></div><button class="sb" data-act="pcs" data-arg="${key}|${dv}" aria-label="Больше">${ic('plus')}</button></div>`;
+  const chk = (key, l, sub) => `<button class="check ${PC[key] ? 'on' : ''}" data-act="pcc" data-arg="${key}"><span class="box">${ic('check')}</span><span>${l}<small>${sub}</small></span></button>`;
+  let wu = null, est = 0;
+  if (d.kind !== 'rest') { const ses = newSession(d.kind, PC, c); wu = buildWarmup(PC, ses); est = estMain(ses); }
+  const title = {rest:'Сегодня отдых', home:'Домашняя версия', mini:'Мини-версия', test:'Тест максимумов', train:`Тренировка ${nextPlan()}`}[d.kind];
+  app.innerHTML = `<div class="whead"><button class="iconb" data-act="back" aria-label="Назад">${ic('back')}</button><div class="t">Перед тренировкой</div></div>
+    <div class="q"><div class="q-h"><b>Смена сегодня</b></div>${seg('shift', [['s1','1-я','6–14'],['s2','2-я','14–22'],['night','Ночная','22–6'],['off','Выходной'],['study','Учёба']], 's5')}</div>
+    <div class="q"><div class="q-h"><b>Сон</b><span>${PC.sleepH < CONFIG.precheck.sleepMini ? 'маловато' : 'норма'}</span></div>${step('sleepH', 0.5, fmt1(PC.sleepH), 'часов')}</div>
+    <div class="q"><div class="q-h"><b>Крепатура</b><span>0 — нет, 10 — сильная</span></div>${step('doms', 1, PC.doms, PC.doms <= 3 ? 'норма' : PC.doms <= 6 ? 'умеренная' : 'сильная')}</div>
+    <div class="q"><div class="q-h"><b>Где тренируюсь</b>${street ? '<span>температура на улице</span>' : ''}</div>${seg('place', [['street','На улице'],['home','Дома']])}
+      ${street ? `<div class="temp"><button data-act="pcs" data-arg="temp|-5">−5</button><button data-act="pcs" data-arg="temp|-1">−1</button><div class="sv">${PC.temp > 0 ? '+' : PC.temp < 0 ? '−' : ''}${Math.abs(PC.temp)}°</div><button data-act="pcs" data-arg="temp|1">+1</button><button data-act="pcs" data-arg="temp|5">+5</button></div>
+      ${chk('ran', `Бегу до площадки ~${CONFIG.warmup.runMin} мин`, 'засчитается как общий разогрев')}${chk('wet', 'Мокрые снаряды', 'дождь, снег, роса')}` : ''}</div>
+    <div class="card"><h2>${title}</h2>${wu ? `<div class="facts"><span>Разминка ~${wu.min} мин</span><span>Основная часть ~${est} мин</span></div>` : ''}
       <ul class="tips">${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
-  setBar(d.kind === 'rest' ? `<button class="btn pri" data-act="go">Записать день отдыха</button>` : `<button class="btn pri" data-act="go">Начать тренировку</button>`);
-  ACT.back = () => go('home');
+  setBar(d.kind === 'rest' ? `<button class="btn pri" data-act="go">Записать день отдыха</button>` : `<button class="btn pri" data-act="go">Начать с разминки</button>`);
+  ACT.back = () => { PC = null; go('home'); };
   ACT.pc = a => { const [k, v] = a.split('|'); PC[k] = v; renderPrecheck(); };
-  ACT.pcs = a => { const [k, v] = a.split('|'); PC[k] = k === 'doms' ? clamp(PC[k] + (+v), 0, 10) : clamp(PC[k] + (+v), 0, 14); renderPrecheck(); };
+  ACT.pcc = k => { PC[k] = !PC[k]; renderPrecheck(); };
+  ACT.pcs = a => { const [k, v] = a.split('|'), lim = {doms:[0, 10], sleepH:[0, 14], temp:[-35, 45]}[k]; PC[k] = clamp(PC[k] + (+v), lim[0], lim[1]); renderPrecheck(); };
   ACT.go = () => {
+    S.settings.pc = {place:PC.place, temp:PC.temp, ran:PC.ran};
     if (d.kind === 'rest') {
       S.sessions.push({id:'s'+uid(), date:ymd(), startedAt:Date.now(), type:'rest', plan:null, block:c.block, week:c.week, precheck:{...PC}, exercises:[], durationMin:0, status:'skipped', notes:''});
       save(); PC = null; go('rest'); return;
     }
     const ses = newSession(d.kind, PC, c);
-    S.current = {session:ses, exIdx:0, val:nextTarget(ses.exercises[0]), assisted:false, prompt:null, restEndsAt:null};
+    S.current = {session:ses, exIdx:0, val:nextTarget(ses.exercises[0]), assisted:false, prompt:null, restEndsAt:null, phase:'warmup', warm:buildWarmup(PC, ses)};
     save(); PC = null; Wake.on(); go('workout');
   };
 }
@@ -1110,18 +1261,74 @@ function renderRestDay(){
 }
 
 /* ---------- Тренировка ---------- */
-let mountedFor = null;
+let mountedFor = null, warmIv = null;
+const fmtS = s => s >= 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s + ' с';
+function renderWarmup(){
+  const cur = S.current, w = cur.warm;
+  const doneN = w.items.filter(i => w.done[i.id]).length;
+  app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
+      <div class="t">Разминка · ~${w.min} мин <span class="mu">${doneN}/${w.items.length}</span></div></div>
+    ${w.tips.length ? `<div class="ban info">${w.tips.map(esc).join('<br>')}</div>` : ''}
+    ${w.items.map(it => { const on = !!w.done[it.id];
+      return `<div class="wu ${on ? 'on' : ''}" data-act="wtog" data-arg="${it.id}" role="button"><span class="box">${ic('check')}</span>
+        <span class="txt">${esc(it.name)}<small>${esc(it.note)}</small></span>
+        ${it.timed && !on ? `<button class="play" data-act="wplay" data-arg="${it.id}" id="wp_${it.id}">${ic('play')}${fmtS(it.sec)}</button>` : `<span class="dur">${fmtS(it.sec)}</span>`}</div>`; }).join('')}
+    <p class="mu" style="font-size:14px">Отмечай пункты касанием. У пунктов на время есть таймер.</p>
+    <button class="btn ghost" data-act="wskip">Пропустить разминку</button>`;
+  setBar(`<button class="btn pri" data-act="wdone">К тренировке ${ic('next')}</button>`);
+  workoutActs();
+  ACT.wtog = id => { if (w.timer && w.timer.id === id) w.timer = null; w.done[id] = !w.done[id]; save(); renderWarmup(); };
+  ACT.wplay = id => { const it = w.items.find(i => i.id === id); unlockAudio();
+    w.timer = w.timer && w.timer.id === id ? null : {id, endsAt:Date.now() + it.sec * 1000}; save(); warmTick(); };
+  ACT.wdone = () => finishWarmup(false);
+  ACT.wskip = () => finishWarmup(true);
+  clearInterval(warmIv); warmIv = setInterval(warmTick, 250); warmTick();
+}
+function warmTick(){
+  const cur = S.current; if (!cur || cur.phase !== 'warmup') { clearInterval(warmIv); return; }
+  const w = cur.warm;
+  w.items.forEach(it => { const b = document.getElementById('wp_' + it.id); if (!b) return;
+    const run = w.timer && w.timer.id === it.id;
+    const txt = run ? fmtS(Math.max(0, Math.ceil((w.timer.endsAt - Date.now()) / 1000))) : fmtS(it.sec);
+    const html = (run ? '' : ic('play')) + txt; if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; } });
+  if (w.timer && Date.now() >= w.timer.endsAt) { w.done[w.timer.id] = true; w.timer = null; save(); buzz([200, 100, 200]); beep(); renderWarmup(); }
+}
+function finishWarmup(skipped){
+  clearInterval(warmIv);
+  const cur = S.current, w = cur.warm;
+  cur.session.warmup = {min:w.min, done:w.items.filter(i => w.done[i.id]).length, total:w.items.length, skipped};
+  cur.phase = 'main'; delete cur.warm; save(); window.scrollTo(0, 0); renderWorkout();
+}
+function altsFor(ex, ses){
+  const v = ex.variant, b = ses.tplBlock || 1;
+  return [...new Set([...(CONFIG.alternatives[v] || []), ...(CONFIG.regressions[v] || [])])]
+    .filter(id => id !== v && variantOk(id, b) && !ses.exercises.some(e => e !== ex && e.variant === id));
+}
+function applySwap(to, always){
+  const cur = S.current, ses = cur.session, ex = ses.exercises[cur.exIdx], e = EXD(to);
+  if (always) S.settings.variantOverrides[ex.base] = to;
+  if (ex.sets.length) ex.replaced.push({from:ex.variant, to, atSet:ex.sets.length});
+  else ex.swappedFrom = ex.swappedFrom || ex.variant;
+  ex.variant = to; ex.perSide = !!e.perSide;
+  if (e.unit !== ex.unit) {
+    if (ex.total) { ex.plannedSets = plannedSetsOf(ex); ex.total = null; ex.perSet = null; }
+    ex.unit = e.unit; ex.dosing = e.unit === 'sec' ? 'hold' : 'fixed'; ex.range = e.def || null; ex.target = e.def ? e.def[0] : ex.target;
+  } else if (ex.dosing === 'fixed' && e.def) { ex.range = e.def; ex.target = clamp(ex.target, e.def[0], e.def[1]); }
+  cur.prompt = null; cur.val = nextTarget(ex); save(); toast(always ? 'Замена сохранена и для следующих тренировок' : 'Заменено на сегодня'); renderWorkout();
+}
 function renderWorkout(){
   const cur = S.current; if (!cur) { go('home'); return; }
+  if (cur.phase === 'warmup') { renderWarmup(); return; }
   const ses = cur.session, ex = ses.exercises[cur.exIdx];
   const dots = ses.exercises.map((e, i) => `<button data-act="jump" data-arg="${i}" aria-label="${esc(exName(e.variant))}" class="${i === cur.exIdx ? 'cur' : isComplete(e) ? (e.below ? 'fail' : 'done') : (e.skipped ? 'fail' : '')}"></button>`).join('');
   const hint = (ex.base === 'pullup' || ex.base === 'chinup') && S.maxes.maxPullup >= CONFIG.backpack.minPullup
     ? `<div class="ban info">Максимум ≥ ${CONFIG.backpack.minPullup}: можно добавить рюкзак +${fmt1(CONFIG.backpack.kg)} кг.</div>` : '';
   const repl = ex.replaced.length ? `<p class="warn">Замена: ${ex.replaced.map(r => `${esc(exName(r.from))} → ${esc(exName(r.to))} с ${r.atSet + 1}-го подхода`).join('; ')}</p>` : '';
-  app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">✕</button>
+  app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
       <div class="t">${esc(sesTitle(ses))}${ses.type !== 'test' ? ` · Б${ses.block} · Н${ses.week}` : ''} <span class="mu">${cur.exIdx + 1}/${ses.exercises.length}</span></div></div>
     <div class="dots">${dots}</div>
-    <h2>${esc(exName(ex.variant))}</h2><p class="mu" style="margin-top:0">${esc(targetText(ex))}${ex.swappedFrom ? ` · вместо: ${esc(exName(ex.swappedFrom))}` : ''}</p>
+    <h2>${esc(exName(ex.variant))}</h2><p class="mu" style="margin-top:0">${ex.dosing === 'test' ? 'Максимум повторов, чистая техника' : esc(targetText(ex))}${ex.swappedFrom ? ` · вместо: ${esc(exName(ex.swappedFrom))}` : ''}</p>
+    ${ses.type !== 'test' && altsFor(ex, ses).length ? `<button class="btn ghost" data-act="swap" style="margin:0 0 12px">${ic('swap')}Заменить упражнение</button>` : ''}
     ${repl}${hint}
     <div id="wbody"></div>
     <div class="card"><div id="anim"></div>${muscleMap(EXD(ex.variant).m)}
@@ -1148,12 +1355,12 @@ function renderWBody(){
     <div class="setrow">${chips}</div>${prompt}
     ${done ? `<p class="ac" style="font-size:18px;font-weight:600">Упражнение выполнено ✓</p>` : `
       <div class="mu" style="text-align:center;margin-bottom:6px">Подход ${ex.sets.length + 1}${ex.total ? '' : ' из ' + planned} · цель ${nextTarget(ex)} ${u}</div>
-      <div class="stepper big"><button class="sb" data-act="val" data-arg="-1" aria-label="Минус">−</button><div class="sv">${cur.val}<small>${u}</small></div><button class="sb" data-act="val" data-arg="1" aria-label="Плюс">+</button></div>
+      <div class="stepper big"><button class="sb" data-act="val" data-arg="-1" aria-label="Минус">${ic('minus')}</button><div class="sv">${cur.val}<small>${u}</small></div><button class="sb" data-act="val" data-arg="1" aria-label="Плюс">${ic('plus')}</button></div>
       ${ex.dosing !== 'test' ? `<button class="toggle ${cur.assisted ? 'on' : ''}" data-act="assist">${cur.assisted ? '✓ ' : ''}С помощью (резинка / ноги)</button>` : ''}`}
     <div class="row" style="margin-top:10px">${ex.sets.length ? `<button class="btn ghost" data-act="undo">Отменить подход</button>` : ''}
       ${!done ? `<button class="btn ghost" data-act="finishEx">${ex.sets.length ? 'Закончить упражнение' : 'Пропустить'}</button>` : ''}</div>
   </div>`;
-  setBar(done ? `<button class="btn pri" data-act="next">${isLast ? 'Завершить тренировку' : 'Следующее упражнение →'}</button>`
+  setBar(done ? `<button class="btn pri" data-act="next">${isLast ? 'Завершить тренировку' : 'Следующее упражнение ' + ic('next')}</button>`
     : `<button class="btn pri" data-act="doneSet">Готово · ${cur.val} ${ex.unit === 'sec' ? 'с' : ''}</button>`);
   requestAnimationFrame(() => app.style.setProperty('--pb', (bar.offsetHeight + 20) + 'px'));
 }
@@ -1183,6 +1390,15 @@ function workoutActs(){
     e.below = e.sets.some(x => (x.reps ?? x.seconds) < x.target); save(); renderWorkout(); };
   ACT.dismissPrompt = () => { cur().prompt = null; save(); renderWBody(); };
   ACT.regress = () => applyRegression(cur().prompt.to);
+  ACT.swap = async () => {
+    const e = ex(), s = ses(), alts = altsFor(e, s);
+    const to = await ask('Заменить на…', `Сейчас: ${esc(exName(e.variant))}`, [...alts.map(id => ({label:exName(id), value:id})), {label:'Отмена', value:null, cls:'ghost'}]);
+    if (!to) return;
+    const always = await ask('Запомнить замену?', `«${esc(exName(to))}» вместо «${esc(exName(e.base))}» и на следующих тренировках? Отменить можно в разделе «Данные».`,
+      [{label:'Да, всегда так', value:true, cls:'pri'}, {label:'Только сегодня', value:false}]);
+    if (always === null) return;
+    applySwap(to, always);
+  };
   ACT.finishEx = () => { const e = ex(); if (!e.sets.length) e.skipped = true; e.forceDone = true; nextExercise(); };
   ACT.next = () => nextExercise();
   ACT.jump = i => { cur().exIdx = +i; cur().prompt = null; cur().val = nextTarget(ex()); cur().assisted = false; save(); renderWorkout(); };
@@ -1193,9 +1409,9 @@ function workoutActs(){
   ACT.endEarly = async () => {
     const r = await ask('Завершить тренировку?', 'Записанные подходы сохранятся, тренировка будет отмечена как частичная.',
       [{label:'Завершить и сохранить', value:'save', cls:'pri'}, {label:'Удалить эту тренировку', value:'drop', cls:'danger'}, {label:'Продолжить', value:null}]);
-    if (r === 'save') finishSession();
+    if (r === 'save') { if (S.current.phase === 'warmup') finishWarmup(true); finishSession(); }
     if (r === 'drop') { const r2 = await ask('Удалить тренировку?', 'Все подходы этой тренировки будут потеряны.', [{label:'Удалить', value:true, cls:'danger'}, {label:'Отмена', value:false}]);
-      if (r2) { S.current = null; save(); Wake.off(); endRest(false); go('home'); } }
+      if (r2) { clearInterval(warmIv); S.current = null; save(); Wake.off(); endRest(false); go('home'); } }
   };
 }
 function renderWorkoutDots(){
@@ -1308,8 +1524,10 @@ function renderSummary(){
     <div class="stats"><div class="stat"><b>${ses.durationMin} мин</b><span>длительность</span></div><div class="stat"><b>${reps}</b><span>сумма повторов</span></div>
       <div class="stat"><b>${sets}</b><span>подходов</span></div><div class="stat"><b>${ses.type === 'test' ? '—' : (ses.completion ?? 0) + '%'}</b><span>выполнение плана</span></div></div>
     ${ses.underRecovered ? '<div class="ban bad" style="margin-top:12px"><b>Недовосстановление</b>Два упражнения подряд не выполнены. Больше сна и отдыха перед следующей.</div>' : ''}
+    ${ses.warmup ? `<p class="mu" style="margin-top:12px">Разминка: ${ses.warmup.skipped ? 'пропущена' : `${ses.warmup.done} из ${ses.warmup.total} пунктов`}</p>` : ''}
     ${tr}<div class="card" style="margin-top:12px"><ul class="list">${exs}</ul><p class="mu" style="font-size:13px">* — с помощью</p></div>
     ${remindersHTML().replace(/<div class="ban info"><b>Взвесься[\s\S]*?<\/div>/, '')}
+    ${ses.exercises.length ? `<div class="card"><h2>Заминка 3–5 мин</h2><ul class="tips">${CONFIG.cooldown.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${ses.precheck && ses.precheck.place === 'street' && ses.precheck.temp < 5 ? '<p class="mu">Холодно — сначала оденься, растяжку можно сделать дома.</p>' : ''}</div>` : ''}
     <h3>Заметка</h3><textarea id="note" placeholder="Самочувствие, погода, что было тяжело…">${esc(ses.notes)}</textarea>`;
   homeActs();
   setBar(`<button class="btn pri" data-act="saveNote">Сохранить</button>`);
@@ -1349,8 +1567,10 @@ function renderProgress(){
     <div class="card"><h2>Объём по мышцам за неделю</h2><p class="mu" style="font-size:13px">Подходы: основная мышца = 1, вспомогательная = 0,5. Серая метка — прошлая неделя.</p>${mus}</div>
     <div class="card"><h2>Вес тела</h2>${bw}</div>
     <div class="card"><h2>Сон и крепатура против выполнения</h2>${pts.length ? `<div class="row" style="gap:6px">${scatter(pts.map(s => [s.precheck.sleepH, s.completion / 100]), 'сон, ч', [4, 10])}${scatter(pts.map(s => [s.precheck.doms, s.completion / 100]), 'крепатура', [0, 10])}</div>` : '<p class="mu">Появится после тренировок.</p>'}</div>
-    <div class="card"><h2>Календарь</h2>${heatmap()}</div>`;
+    <div class="card"><h2>Календарь</h2>${heatmap()}</div>
+    <div class="card"><h2>История</h2>${S.sessions.filter(s => s.type !== 'rest').slice(-15).reverse().map(s => `<button class="lib-item" data-act="hist" data-arg="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(sesTitle(s))}<br><span class="mu" style="font-size:14px">${fmtDate(s.date)}${s.durationMin ? ' · ' + s.durationMin + ' мин' : ''}</span></span><span class="${s.status === 'done' ? 'ac' : 'warn'}">${s.status === 'done' ? '✓' : s.type === 'test' ? '≈' : (s.completion ?? 0) + '%'}</span></button>`).join('') || '<p class="mu">Пока пусто.</p>'}</div>`;
   ACT.pex = v => { progEx = v; renderProgress(); };
+  ACT.hist = id => go('summary', id);
 }
 function bodyChart(){
   const data = S.bodyweight.filter(b => daysBetween(b.date, ymd()) <= 70);
@@ -1394,7 +1614,7 @@ function renderLibrary(){
 }
 function renderExDetail(){
   const id = routeArg, e = EXD(id); if (!e) { go('library'); return; }
-  app.innerHTML = `<div class="whead"><button class="iconb" data-act="back" aria-label="Назад">←</button><div class="t">${esc(e.name)}</div></div>
+  app.innerHTML = `<div class="whead"><button class="iconb" data-act="back" aria-label="Назад">${ic('back')}</button><div class="t">${esc(e.name)}</div></div>
     <div class="card"><div id="anim"></div>${muscleMap(e.m)}</div>
     <div class="card">${e.minBlock ? `<p class="warn">Доступно с блока ${e.minBlock}</p>` : ''}${techBlock(id)}</div>`;
   mountPlayer($('#anim'), id);
@@ -1415,7 +1635,7 @@ function renderWeight(){
       <h3>Дата</h3><input type="date" id="wdate" value="${wDate}" max="${ymd()}"></div>
     <div class="stats"><div class="stat"><b>${wk.length ? fmt1(sum(wk.map(b => b.kg)) / wk.length) : '—'}</b><span>среднее за 7 дней</span></div>
       <div class="stat"><b>${fmt1(S.settings.corridor[0])}–${fmt1(S.settings.corridor[1])}</b><span>коридор, кг</span></div></div>
-    <h3>Последние записи</h3><div class="card"><ul class="list">${recent.map(b => `<li><span>${fmtDate(b.date)}</span><span><b>${fmt1(b.kg)}</b> кг <button class="iconb" style="min-width:48px;min-height:48px;margin-left:8px" data-act="wdel" data-arg="${b.date}" aria-label="Удалить">✕</button></span></li>`).join('') || '<li class="mu">Пока пусто</li>'}</ul></div>`;
+    <h3>Последние записи</h3><div class="card"><ul class="list">${recent.map(b => `<li style="align-items:center"><span>${fmtDate(b.date)}</span><span style="display:flex;align-items:center;gap:12px"><span><b>${fmt1(b.kg)}</b> кг</span><button class="iconb sm" data-act="wdel" data-arg="${b.date}" aria-label="Удалить">${ic('close')}</button></span></li>`).join('') || '<li class="mu">Пока пусто</li>'}</ul></div>`;
   $('#wdate').onchange = e => { wDate = e.target.value || ymd(); };
   setBar(`<button class="btn pri" data-act="wsave">Сохранить ${fmt1(wVal)} кг</button>`);
   ACT.w = d => { wVal = clamp(Math.round((wVal + (+d)) * 10) / 10, 30, 200); renderWeight(); };
@@ -1440,11 +1660,11 @@ function exportJson(){
 }
 function exportCsv(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','duration_min','notes']];
+  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','place','temp_c','ran','duration_min','notes']];
   S.sessions.forEach(s => {
     const pc = s.precheck || {};
-    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, s.durationMin, s.notes]);
-    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, s.durationMin, s.notes])));
+    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.notes]);
+    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.notes])));
   });
   download(`turnik-history-${ymd()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   S.settings.lastExport = Date.now(); save(); toast('CSV готов');
@@ -1463,8 +1683,8 @@ function importJson(file){
 }
 function renderSettings(){
   const st = S.settings;
-  const restRow = (k, l) => `<div class="kv" style="align-items:center"><span>${l}</span><div class="stepper" style="grid-template-columns:56px 70px 56px"><button class="sb" style="min-height:56px;font-size:26px" data-act="rest" data-arg="${k}|-15">−</button><div class="sv" style="font-size:20px">${st.rest[k]}<small>с</small></div><button class="sb" style="min-height:56px;font-size:26px" data-act="rest" data-arg="${k}|15">+</button></div></div>`;
-  const maxRow = (k) => `<div class="kv" style="align-items:center"><span>${MAXL[k]}</span><div class="stepper" style="grid-template-columns:56px 60px 56px"><button class="sb" style="min-height:56px;font-size:26px" data-act="max" data-arg="${k}|-1">−</button><div class="sv" style="font-size:22px">${S.maxes[k]}</div><button class="sb" style="min-height:56px;font-size:26px" data-act="max" data-arg="${k}|1">+</button></div></div>`;
+  const restRow = (k, l) => `<div class="kv" style="align-items:center"><span>${l}</span><div class="stepper sm"><button class="sb" data-act="rest" data-arg="${k}|-15">${ic('minus')}</button><div class="sv" style="font-size:20px">${st.rest[k]}<small>с</small></div><button class="sb" data-act="rest" data-arg="${k}|15">${ic('plus')}</button></div></div>`;
+  const maxRow = (k) => `<div class="kv" style="align-items:center"><span>${MAXL[k]}</span><div class="stepper sm"><button class="sb" data-act="max" data-arg="${k}|-1">${ic('minus')}</button><div class="sv" style="font-size:22px">${S.maxes[k]}</div><button class="sb" data-act="max" data-arg="${k}|1">${ic('plus')}</button></div></div>`;
   const tog = (k, l) => `<button class="btn ${st[k] ? '' : 'ghost'}" style="justify-content:space-between;margin-bottom:8px" data-act="tog" data-arg="${k}"><span>${l}</span><span class="${st[k] ? 'ac' : 'mu'}">${st[k] ? 'Вкл' : 'Выкл'}</span></button>`;
   const le = st.lastExport ? new Date(st.lastExport).toLocaleDateString('ru-RU') : 'не было';
   app.innerHTML = `<h1>Настройки и данные</h1>
@@ -1478,9 +1698,9 @@ function renderSettings(){
     <h3>Снаряжение</h3>${tog('hasBand', 'Есть резинка для подтягиваний')}
     <h3>Отдых по умолчанию</h3><div class="card">${restRow('total', 'Подтягивания (сумма)')}${restRow('pct60', 'Базовые (60%)')}${restRow('fixed', 'Фиксированные')}${restRow('hold', 'Удержания')}${restRow('test', 'Тест')}</div>
     <h3>Максимумы (ручная правка)</h3><div class="card">${Object.keys(MAXL).map(maxRow).join('')}</div>
-    <h3>Коридор веса, кг</h3><div class="card"><div class="kv" style="align-items:center"><span>От</span><div class="stepper" style="grid-template-columns:56px 70px 56px"><button class="sb" style="min-height:56px;font-size:26px" data-act="cor" data-arg="0|-0.5">−</button><div class="sv" style="font-size:20px">${fmt1(st.corridor[0])}</div><button class="sb" style="min-height:56px;font-size:26px" data-act="cor" data-arg="0|0.5">+</button></div></div>
-      <div class="kv" style="align-items:center"><span>До</span><div class="stepper" style="grid-template-columns:56px 70px 56px"><button class="sb" style="min-height:56px;font-size:26px" data-act="cor" data-arg="1|-0.5">−</button><div class="sv" style="font-size:20px">${fmt1(st.corridor[1])}</div><button class="sb" style="min-height:56px;font-size:26px" data-act="cor" data-arg="1|0.5">+</button></div></div></div>
-    ${Object.keys(st.variantOverrides).length ? `<h3>Выбранные варианты</h3><div class="card">${Object.entries(st.variantOverrides).map(([b, v]) => `<div class="kv"><span>${esc(exName(b))} → ${esc(exName(v))}</span></div>`).join('')}<button class="btn ghost" data-act="clearOv">Вернуть базовые варианты</button></div>` : ''}
+    <h3>Коридор веса, кг</h3><div class="card"><div class="kv" style="align-items:center"><span>От</span><div class="stepper sm"><button class="sb" data-act="cor" data-arg="0|-0.5">${ic('minus')}</button><div class="sv" style="font-size:20px">${fmt1(st.corridor[0])}</div><button class="sb" data-act="cor" data-arg="0|0.5">${ic('plus')}</button></div></div>
+      <div class="kv" style="align-items:center"><span>До</span><div class="stepper sm"><button class="sb" data-act="cor" data-arg="1|-0.5">${ic('minus')}</button><div class="sv" style="font-size:20px">${fmt1(st.corridor[1])}</div><button class="sb" data-act="cor" data-arg="1|0.5">${ic('plus')}</button></div></div></div>
+    ${Object.keys(st.variantOverrides).length ? `<h3>Замены и выбранные варианты</h3><div class="card">${Object.entries(st.variantOverrides).map(([b, v]) => `<div class="kv" style="align-items:center"><span>${esc(exName(b))} → ${esc(exName(v))}</span><button class="iconb sm" data-act="delOv" data-arg="${b}" aria-label="Убрать замену">${ic('close')}</button></div>`).join('')}<button class="btn ghost" data-act="clearOv">Вернуть базовые варианты</button></div>` : ''}
     <h3>Опасная зона</h3><button class="btn danger" data-act="reset">Сбросить все данные</button>
     <p class="mu" style="font-size:13px;margin-top:16px">Схема данных v${S.schemaVersion}. Работает офлайн; данные только на этом телефоне.</p>`;
   $('#impf').onchange = e => { const f = e.target.files[0]; if (f) importJson(f); e.target.value = ''; };
@@ -1492,6 +1712,7 @@ function renderSettings(){
   ACT.max = a => { const [k, d] = a.split('|'); S.maxes[k] = clamp(S.maxes[k] + (+d), 0, 100); save(); renderSettings(); };
   ACT.cor = a => { const [i, d] = a.split('|'); st.corridor[+i] = clamp(Math.round((st.corridor[+i] + (+d)) * 10) / 10, 40, 150); if (st.corridor[0] > st.corridor[1]) st.corridor.reverse(); save(); renderSettings(); };
   ACT.clearOv = () => { st.variantOverrides = {}; save(); renderSettings(); };
+  ACT.delOv = b => { delete st.variantOverrides[b]; save(); renderSettings(); };
   ACT.reset = async () => {
     const a = await ask('Сбросить все данные?', 'Удалятся тренировки, тесты, вес и настройки. Сначала сделай экспорт JSON.', [{label:'Да, сбросить', value:true, cls:'danger'}, {label:'Отмена', value:false}]);
     if (!a) return;
