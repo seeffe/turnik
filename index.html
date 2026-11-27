@@ -305,22 +305,26 @@ const CONFIG = {
     lsit_tuck: ['hollow','knee_raise']
   },
 
-  /* Разминка. Длительность зависит от места, температуры и пробежки до площадки. */
+  /* Разминка собирается сама: пункты выбираются по упражнениям дня (need — нужен хотя бы один тег),
+     длительность — по месту, температуре и пробежке до площадки.
+     Теги упражнений: pull — перекладина/кольца, dip — брусья, push — отжимания, legs — ноги, core — пресс. */
   warmup: {
     runMin: 5,                                  // бег до площадки ~5 мин в среднем темпе
     pulseSec: 150,                              // общий разогрев, если не бежал
     pulseColdAdd: [[5,60],[-5,60]],             // +60 с при t < 5°, ещё +60 с при t < −5°
     afterRunColdSec: [[0,60]],                  // после пробежки: при t < 0° ещё 1 мин (пока снял куртку — остыл)
     jointMult: [[20,0.8],[10,1],[0,1.3],[-99,1.6]],   // [от t°, множитель суставной части]
+    tagNames: {pull:'тяга', dip:'брусья', push:'отжимания', legs:'ноги', core:'пресс'},
     items: [
       {id:'neck',      name:'Шея: наклоны и повороты', note:'по 5 в каждую сторону', sec:30, joint:true},
       {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true},
-      {id:'wrists',    name:'Запястья и локти',        note:'круги в замке, мягкий упор на ладони', sec:40, joint:true},
-      {id:'hips',      name:'Таз и махи ногами',       note:'8 кругов + 8 махов на ногу', sec:50, joint:true},
-      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true},
-      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35},
-      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, bar:true, timed:true},
-      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:35, bar:true}
+      {id:'wrists',    name:'Запястья и локти',        note:'круги в замке, мягкий упор на ладони', sec:40, joint:true, need:['push','dip']},
+      {id:'hips',      name:'Таз и махи ногами',       note:'8 кругов + 8 махов на ногу', sec:50, joint:true, need:['legs','core']},
+      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true, need:['legs']},
+      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35, need:['push','dip']},
+      {id:'dip_sup',   name:'Упор на брусьях',         note:'2 × 10 с, плечи вниз от ушей', sec:30, outdoor:true, need:['dip']},
+      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, outdoor:true, timed:true, need:['pull']},
+      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:35, outdoor:true, need:['pull']}
     ]
   },
   cooldown: [
@@ -726,6 +730,16 @@ function decide(pc, c){
   if (kind === 'train' && pc.doms < P.domsReduce) notes.unshift('Полная версия.');
   return {kind, notes};
 }
+function sesTags(ses){
+  const t = new Set();
+  ses.exercises.forEach(e => { const d = EXD(e.variant); if (!d) return; const eq = (d.equip || []).map(q => q.t);
+    if (eq.includes('bar') || eq.includes('ring')) t.add('pull');
+    if (eq.includes('pbar')) t.add('dip');
+    if (['push','pushinc','pushdec','pike'].includes(d.poses)) t.add('push');
+    if (['squat','lunge','bulg'].includes(d.poses)) t.add('legs');
+    if (d.m.p.includes('abs')) t.add('core'); });
+  return t;
+}
 const stepVal = (tbl, t) => (tbl.find(([lim]) => t >= lim) || tbl[tbl.length - 1])[1];
 function buildWarmup(pc, ses){
   const W = CONFIG.warmup, street = pc.place !== 'home', t = street ? pc.temp : 20, items = [];
@@ -734,8 +748,10 @@ function buildWarmup(pc, ses){
   else { pulse = W.pulseSec + (street ? sum(W.pulseColdAdd.filter(([lim]) => t < lim).map(x => x[1])) : 0); pulseNote = 'бег на месте, джампинг-джеки'; }
   if (pulse) items.push({id:'pulse', name:'Общий разогрев', note:pulseNote, sec:pulse, timed:true});
   const m = stepVal(W.jointMult, t);
+  const tags = sesTags(ses);
   W.items.forEach(it => {
-    if (it.bar && (!street || ses.type === 'home')) return;
+    if (it.outdoor && (!street || ses.type === 'home')) return;
+    if (it.need && !it.need.some(x => tags.has(x))) return;
     items.push({id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:!!it.timed});
   });
   const f = ses.exercises[0];
@@ -743,8 +759,10 @@ function buildWarmup(pc, ses){
   else if (f) {
     const n = f.unit === 'sec' ? Math.max(5, Math.round(nextTarget(f) / 2)) + ' с' : Math.max(1, Math.round(nextTarget(f) * 0.4)) + ' повт.';
     items.push({id:'ramp', name:'Подводящий подход', note:`${exName(f.variant)}: ${n} вполсилы`, sec:45});
+    const dp = ses.exercises.find((e, i) => i > 0 && EXD(e.variant).equip.some(q => q.t === 'pbar'));
+    if (dp && dp.unit === 'reps') items.push({id:'ramp2', name:'Подводящий на брусьях', note:`${exName(dp.variant)}: ${Math.max(1, Math.round(nextTarget(dp) * 0.4))} повт. вполсилы`, sec:40});
   }
-  const tips = [];
+  const tips = [`Подобрано под: ${[...tags].map(x => W.tagNames[x]).join(', ')}.`];
   if (street && pc.ran) tips.push(`Пробежка ~${W.runMin} мин засчитана как общий разогрев.`);
   if (street && t < 5) tips.push('Разминайся в куртке, снимай её перед первым подходом.');
   if (street && t < 0) tips.push('В мороз суставная часть длиннее — не спеши.');
