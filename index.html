@@ -52,6 +52,14 @@ button,input,textarea{font-family:var(--ff)}
 .alt{display:block;width:100%;text-align:left;background:var(--s2);border:1px solid var(--s3);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:var(--tx);font:600 16px/1.3 var(--ff);min-height:56px}
 .alt small{display:block;color:var(--mu);font-weight:400;font-size:13px;margin-top:2px}
 #modal .mbox{max-height:88vh;overflow-y:auto}
+.clock{flex:0 0 auto;font-variant-numeric:tabular-nums;background:var(--s2);border:1px solid var(--s3);border-radius:12px;padding:6px 10px;font-weight:700;font-size:17px;line-height:1.2;text-align:center}
+.clock small{display:block;font-size:11px;font-weight:500;color:var(--mu)}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th{text-align:left;color:var(--mu);font-weight:500;padding:6px 4px;border-bottom:1px solid var(--s3)}
+.tbl td{padding:7px 4px;border-bottom:1px solid var(--s3);vertical-align:top}
+.tbl td:not(:first-child),.tbl th:not(:first-child){text-align:right;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.up{color:var(--ac)}.down{color:var(--warn)}
 body{max-width:480px;margin:0 auto;overflow-x:hidden;overscroll-behavior-y:contain}
 #app{padding:14px 16px calc(var(--pb,24px) + env(safe-area-inset-bottom))}
 h1{font-size:26px;margin:4px 0 12px;line-height:1.2}
@@ -568,7 +576,7 @@ function freshState(){
   return { schemaVersion: CONFIG.schemaVersion, createdAt: Date.now(), savedAt: 0,
     settings: { sound:true, vibration:true, rest:{...CONFIG.rest}, hasBand:false, corridor:[...CONFIG.bodyCorridor],
       animCollapsed:false, animSpeed:1, lastExport:null, exportSnoozeUntil:0, variantOverrides:{},
-      pc:{place:'street', temp:10, ran:true} },
+      pc:{place:'street', temp:10, ran:true}, profile:{age:20, height:183} },
     maxes: {maxPullup:0, maxDip:0, maxPushup:0, maxRow:0},
     tests: [], sessions: [], bodyweight: [], current: null,
     flags: {forceTest:false, recalc:[], progress:[]} };
@@ -592,6 +600,7 @@ function migrate(s){
   s.settings.rest = Object.assign({}, f.settings.rest, s.settings.rest);
   s.settings.variantOverrides = s.settings.variantOverrides || {};
   s.settings.pc = Object.assign({}, f.settings.pc, s.settings.pc || {});
+  s.settings.profile = Object.assign({}, f.settings.profile, s.settings.profile || {});
   s.flags = Object.assign({}, f.flags, s.flags);
   s.schemaVersion = v;
   return s;
@@ -1056,7 +1065,7 @@ function showRest(){
   const ses = cur.session, ex = ses.exercises[cur.exIdx];
   const nextEx = isComplete(ex) ? ses.exercises[cur.exIdx + 1] : ex;
   const nextLbl = nextEx ? (nextEx === ex ? `Подход ${ex.sets.length + 1} · ${exName(ex.variant)}` : `Далее: ${exName(nextEx.variant)}`) : 'Завершение';
-  ov.innerHTML = `<div class="mu" style="text-align:center;font-size:18px;margin-top:20px">Отдых</div>
+  ov.innerHTML = `<div class="mu" style="text-align:center;font-size:18px;margin-top:20px">Отдых · тренировка идёт <b data-clock style="color:var(--tx)">${fmtDur((Date.now() - ses.startedAt) / 1000)}</b></div>
     <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px">
       <div class="rest-t" id="restT">0:00</div>
       <div class="prog" style="height:16px"><i id="restP" style="width:0"></i></div>
@@ -1281,11 +1290,21 @@ function renderRestDay(){
 /* ---------- Тренировка ---------- */
 let mountedFor = null, warmIv = null;
 const fmtS = s => s >= 60 ? Math.floor(s / 60) + ':' + pad(s % 60) : s + ' с';
+/* Секундомер тренировки: считает от нажатия «Начать с разминки» до «Завершить», по часам (Date.now) — верен после сна экрана и перезапуска. */
+const fmtDur = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(sec % 60); };
+const clockHTML = () => `<div class="clock" aria-label="Время тренировки"><span data-clock>${S.current ? fmtDur((Date.now() - S.current.session.startedAt) / 1000) : '0:00'}</span><small>с начала</small></div>`;
+let clockIv = null;
+function clockTick(){
+  if (!S.current) { clearInterval(clockIv); clockIv = null; return; }
+  const t = fmtDur((Date.now() - S.current.session.startedAt) / 1000);
+  document.querySelectorAll('[data-clock]').forEach(el => { if (el.textContent !== t) el.textContent = t; });
+}
+function startClock(){ if (!clockIv) clockIv = setInterval(clockTick, 1000); clockTick(); }
 function renderWarmup(){
   const cur = S.current, w = cur.warm;
   const doneN = w.items.filter(i => w.done[i.id]).length;
   app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
-      <div class="t">Разминка · ~${w.min} мин <span class="mu">${doneN}/${w.items.length}</span></div></div>
+      <div class="t">Разминка <span class="mu">${doneN}/${w.items.length} · ~${w.min} мин</span></div>${clockHTML()}</div>
     ${w.tips.length ? `<div class="ban info">${w.tips.map(esc).join('<br>')}</div>` : ''}
     ${w.items.map(it => { const on = !!w.done[it.id];
       return `<div class="wu ${on ? 'on' : ''}" data-act="wtog" data-arg="${it.id}" role="button"><span class="box">${ic('check')}</span>
@@ -1300,7 +1319,7 @@ function renderWarmup(){
     w.timer = w.timer && w.timer.id === id ? null : {id, endsAt:Date.now() + it.sec * 1000}; save(); warmTick(); };
   ACT.wdone = () => finishWarmup(false);
   ACT.wskip = () => finishWarmup(true);
-  clearInterval(warmIv); warmIv = setInterval(warmTick, 250); warmTick();
+  clearInterval(warmIv); warmIv = setInterval(warmTick, 250); warmTick(); startClock();
 }
 function warmTick(){
   const cur = S.current; if (!cur || cur.phase !== 'warmup') { clearInterval(warmIv); return; }
@@ -1314,7 +1333,9 @@ function warmTick(){
 function finishWarmup(skipped){
   clearInterval(warmIv);
   const cur = S.current, w = cur.warm;
-  cur.session.warmup = {min:w.min, done:w.items.filter(i => w.done[i.id]).length, total:w.items.length, skipped};
+  const now = Date.now();
+  cur.session.warmup = {min:w.min, done:w.items.filter(i => w.done[i.id]).length, total:w.items.length, skipped, sec:Math.round((now - cur.session.startedAt) / 1000)};
+  cur.session.mainStartedAt = now;
   cur.phase = 'main'; delete cur.warm; save(); window.scrollTo(0, 0); renderWorkout();
 }
 function altsFor(ex, ses){
@@ -1343,7 +1364,7 @@ function renderWorkout(){
     ? `<div class="ban info">Максимум ≥ ${CONFIG.backpack.minPullup}: можно добавить рюкзак +${fmt1(CONFIG.backpack.kg)} кг.</div>` : '';
   const repl = ex.replaced.length ? `<p class="warn">Замена: ${ex.replaced.map(r => `${esc(exName(r.from))} → ${esc(exName(r.to))} с ${r.atSet + 1}-го подхода`).join('; ')}</p>` : '';
   app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
-      <div class="t">${esc(sesTitle(ses))}${ses.type !== 'test' ? ` · Б${ses.block} · Н${ses.week}` : ''} <span class="mu">${cur.exIdx + 1}/${ses.exercises.length}</span></div></div>
+      <div class="t">${esc(sesTitle(ses))}${ses.type !== 'test' ? ` · Б${ses.block} · Н${ses.week}` : ''} <span class="mu">${cur.exIdx + 1}/${ses.exercises.length}</span></div>${clockHTML()}</div>
     <div class="dots">${dots}</div>
     <h2>${esc(exName(ex.variant))}</h2><p class="mu" style="margin-top:0">${ex.dosing === 'test' ? 'Максимум повторов, чистая техника' : esc(targetText(ex))}${ex.swappedFrom ? ` · вместо: ${esc(exName(ex.swappedFrom))}` : ''}</p>
     ${ses.type !== 'test' && altsFor(ex, ses).length ? `<button class="btn ghost" data-act="swap" style="margin:0 0 12px">${ic('swap')}Заменить упражнение</button>` : ''}
@@ -1352,6 +1373,7 @@ function renderWorkout(){
     <div class="card"><div id="anim"></div>${muscleMap(EXD(ex.variant).m)}
       <details><summary>Техника, ошибки, регрессия</summary>${techBlock(ex.variant, ses.tplBlock || 1)}</details></div>`;
   mountPlayer($('#anim'), ex.variant);
+  startClock();
   workoutActs();
   renderWBody();
   if (cur.restEndsAt) { if (cur.restEndsAt > Date.now()) showRest(); else endRest(true); }
@@ -1475,7 +1497,8 @@ function advance(n){
 function finishSession(){
   const cur = S.current, ses = cur.session;
   endRest(false); Wake.off();
-  ses.endedAt = Date.now(); ses.durationMin = Math.max(1, Math.round((ses.endedAt - ses.startedAt) / 60000));
+  ses.endedAt = Date.now(); ses.durationSec = Math.round((ses.endedAt - ses.startedAt) / 1000); ses.durationMin = Math.max(1, Math.round(ses.durationSec / 60));
+  ses.mainSec = Math.round((ses.endedAt - (ses.mainStartedAt || ses.startedAt)) / 1000);
   ses.exercises.forEach(e => { e.done = isComplete(e); if (!e.sets.length && !e.done) e.skipped = true; e.failed = e.skipped || e.below || !e.done; });
   ses.status = ses.exercises.every(e => e.done) ? 'done' : 'partial';
   if (ses.type !== 'test') ses.completion = Math.round(completion(ses) * 100);
@@ -1508,11 +1531,12 @@ function finishSession(){
       }
     });
   }
-  S.sessions.push(ses); S.current = null; save();
+  S.sessions.push(ses); S.current = null; save(); clockTick();
   go('summary', ses.id);
 }
 
 /* ---------- Итог ---------- */
+const RPE = ['легко', 'норм', 'тяжело', 'очень', 'предел'];
 const MAXL = {maxPullup:'Подтягивания', maxDip:'Брусья', maxPushup:'Отжимания', maxRow:'Австралийские'};
 function targetsFor(m){
   const ps = Math.max(CONFIG.total.perSetMin, Math.floor(m.maxPullup / 2));
@@ -1539,17 +1563,168 @@ function renderSummary(){
     return `<li><div><div>${esc(exName(e.variant))}</div><div class="mu" style="font-size:14px">${vals}${e.unit === 'sec' ? ' с' : ''}${e.replaced.length ? ' · замена: ' + e.replaced.map(r => esc(exName(r.from)) + ' → ' + esc(exName(r.to))).join('; ') : ''}</div></div><div>${st}</div></li>`;
   }).join('');
   app.innerHTML = `<h1>Итог</h1><p class="mu">${esc(sesTitle(ses))} · ${fmtDate(ses.date)}${ses.type !== 'test' ? ` · Блок ${ses.block}, неделя ${ses.week}` : ''}</p>
-    <div class="stats"><div class="stat"><b>${ses.durationMin} мин</b><span>длительность</span></div><div class="stat"><b>${reps}</b><span>сумма повторов</span></div>
+    <div class="stats"><div class="stat"><b>${ses.durationSec ? fmtDur(ses.durationSec) : ses.durationMin + ' мин'}</b><span>${ses.warmup && ses.warmup.sec != null ? `всего · разминка ${fmtDur(ses.warmup.sec)}` : 'длительность'}</span></div><div class="stat"><b>${reps}</b><span>сумма повторов</span></div>
       <div class="stat"><b>${sets}</b><span>подходов</span></div><div class="stat"><b>${ses.type === 'test' ? '—' : (ses.completion ?? 0) + '%'}</b><span>выполнение плана</span></div></div>
     ${ses.underRecovered ? '<div class="ban bad" style="margin-top:12px"><b>Недовосстановление</b>Два упражнения подряд не выполнены. Больше сна и отдыха перед следующей.</div>' : ''}
     ${ses.warmup ? `<p class="mu" style="margin-top:12px">Разминка: ${ses.warmup.skipped ? 'пропущена' : `${ses.warmup.done} из ${ses.warmup.total} пунктов`}</p>` : ''}
     ${tr}<div class="card" style="margin-top:12px"><ul class="list">${exs}</ul><p class="mu" style="font-size:13px">* — с помощью</p></div>
     ${remindersHTML().replace(/<div class="ban info"><b>Взвесься[\s\S]*?<\/div>/, '')}
     ${ses.exercises.length ? `<div class="card"><h2>Заминка 3–5 мин</h2><ul class="tips">${CONFIG.cooldown.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${ses.precheck && ses.precheck.place === 'street' && ses.precheck.temp < 5 ? '<p class="mu">Холодно — сначала оденься, растяжку можно сделать дома.</p>' : ''}</div>` : ''}
+    ${ses.exercises.length ? `<div class="q"><div class="q-h"><b>Как далась тренировка?</b><span>для статистики</span></div><div class="seg" style="--n:5">${RPE.map((l, i) => `<button class="${ses.rpe === i + 1 ? 'on' : ''}" data-act="rpe" data-arg="${i + 1}">${i + 1}<small>${l}</small></button>`).join('')}</div></div>` : ''}
     <h3>Заметка</h3><textarea id="note" placeholder="Самочувствие, погода, что было тяжело…">${esc(ses.notes)}</textarea>`;
   homeActs();
   setBar(`<button class="btn pri" data-act="saveNote">Сохранить</button>`);
   ACT.saveNote = () => { ses.notes = $('#note').value.slice(0, 2000); save(); toast('Сохранено'); go('home'); };
+  ACT.rpe = v => { ses.notes = $('#note').value.slice(0, 2000); ses.rpe = +v; save(); const y = scrollY; renderSummary(); scrollTo(0, y); };
+}
+
+/* ---------- Статистика ---------- */
+const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+const avg = a => a.length ? sum(a) / a.length : null;
+const setVal = st => st.reps ?? st.seconds ?? 0;
+function restGaps(ses){ // фактические интервалы между подходами внутри упражнения, с (отдых + выполнение подхода)
+  const g = []; (ses.exercises || []).forEach(e => { for (let i = 1; i < e.sets.length; i++) { const d = (e.sets[i].t - e.sets[i - 1].t) / 1000; if (e.sets[i].t && e.sets[i - 1].t && d > 5 && d < 900) g.push(d); } });
+  return g;
+}
+function calcStats(){
+  const all = counted().filter(s => s.type !== 'rest' && s.exercises.length);
+  const since = d => all.filter(s => daysBetween(s.date, ymd()) < d);
+  const l4 = since(28), train = all.filter(s => s.type !== 'test');
+  const reps = ss => sum(ss.flatMap(s => s.exercises.flatMap(e => e.unit === 'sec' ? [] : e.sets.map(x => x.reps || 0))));
+  const sets = ss => sum(ss.map(s => sum(s.exercises.map(e => e.sets.length))));
+  const durs = all.map(s => s.durationSec || (s.durationMin || 0) * 60).filter(Boolean);
+  const wu = all.filter(s => s.warmup && !s.warmup.skipped && s.warmup.sec).map(s => s.warmup.sec);
+  const mains = all.filter(s => s.mainSec).map(s => s.mainSec);
+  const comp = ss => avg(ss.filter(s => s.completion != null).map(s => s.completion));
+  const first = S.tests[0] || null, lastT = S.tests[S.tests.length - 1] || null;
+  const skipped = S.sessions.filter(s => s.type === 'rest').length;
+  const firstDate = all.length ? all[0].date : null;
+  const weeksSpan = firstDate ? Math.max(1, (daysBetween(firstDate, ymd()) + 1) / 7) : 1;
+  // по упражнениям (по варианту)
+  const byEx = {};
+  all.forEach(s => s.exercises.forEach(e => e.sets.forEach(st => {
+    const v = st.variant || e.variant, o = byEx[v] || (byEx[v] = {v, unit:EXD(v) ? EXD(v).unit : e.unit, sessions:new Set(), sets:0, vol:0, best:0, bestDate:null, assisted:0, hit:0, tSets:0, tVol:0, perSes:{}});
+    const val = setVal(st); o.sessions.add(s.id); o.sets++; o.vol += val; if (st.assisted) o.assisted++;
+    if (val > o.best) { o.best = val; o.bestDate = s.date; }
+    if (s.type === 'test') return;                 // тест — подход на максимум: не смешиваем с рабочими подходами
+    o.tSets++; o.tVol += val; if (val >= (st.target || 0)) o.hit++;
+    (o.perSes[s.id] || (o.perSes[s.id] = {date:s.date, vals:[]})).vals.push(val);
+  })));
+  const ex = Object.values(byEx).map(o => {
+    const hist = Object.values(o.perSes); const k = Math.min(3, Math.floor(hist.length / 2));
+    const a1 = k ? avg(hist.slice(0, k).flatMap(h => h.vals)) : null, a2 = k ? avg(hist.slice(-k).flatMap(h => h.vals)) : null;
+    const last = hist[hist.length - 1] || {date:o.bestDate, vals:[o.best]};
+    return {...o, sessions:o.sessions.size, avgSet:o.tSets ? o.tVol / o.tSets : null, trend:a1 && a2 ? (a2 - a1) / a1 : null, last, hitPct:o.tSets ? Math.round(o.hit / o.tSets * 100) : null};
+  }).sort((a, b) => b.sets - a.sets);
+  const bw = S.bodyweight, bw7 = bw.filter(b => daysBetween(b.date, ymd()) < 7);
+  return {
+    total:all.length, trainN:train.length, testsN:S.tests.length, l4N:l4.length, perWeek4:l4.length / 4, perWeekAll:all.length / weeksSpan, skipped,
+    timeSec:sum(durs), avgDur:avg(durs), avgWarm:avg(wu), avgMain:avg(mains), warmN:wu.length,
+    reps:reps(all), sets:sets(all), reps4:reps(l4), sets4:sets(l4),
+    comp:comp(train), comp4:comp(l4.filter(s => s.type !== 'test')), rest:median(all.flatMap(restGaps)),
+    rpe:avg(all.filter(s => s.rpe).map(s => s.rpe)), underRec:all.filter(s => s.underRecovered).length,
+    streak:streakWeeks(), first, lastT, firstDate, ex,
+    bwLast:bw.length ? bw[bw.length - 1] : null, bwFirst:bw[0] || null, bw7:bw7.length ? avg(bw7.map(b => b.kg)) : null
+  };
+}
+const pct = x => x == null ? '—' : Math.round(x) + '%';
+const dOrDash = x => x == null ? '—' : fmtDur(x);
+function statsHTML(){
+  const st = calcStats();
+  if (!st.total) return '<p class="mu">Статистика появится после первой тренировки.</p>';
+  const kv = (l, v) => `<div class="kv"><span class="mu">${l}</span><span><b>${v}</b></span></div>`;
+  const gain = k => { if (!st.first || !st.lastT) return '—'; const d = (st.lastT[k] || 0) - (st.first[k] || 0); return `${st.lastT[k] || 0} <span class="${d > 0 ? 'up' : d < 0 ? 'down' : 'mu'}">(${d > 0 ? '+' : ''}${d})</span>`; };
+  const exRows = st.ex.map(o => { const u = o.unit === 'sec' ? ' с' : '';
+    const tr = o.trend == null ? '' : ` <span class="${o.trend > 0.02 ? 'up' : o.trend < -0.02 ? 'down' : 'mu'}">${o.trend > 0 ? '↑' : o.trend < 0 ? '↓' : '→'}${Math.abs(Math.round(o.trend * 100))}%</span>`;
+    return `<tr><td>${esc(exName(o.v))}<br><span class="mu" style="font-size:12px">посл.: ${fmtDate(o.last.date)} · ${o.last.vals.join(', ')}${u}</span></td><td>${o.sessions}</td><td>${o.vol}${u}</td><td>${o.best}${u}</td><td>${o.avgSet == null ? '—' : fmt1(o.avgSet)}${tr}</td></tr>`; }).join('');
+  return `${kv('Тренировок всего', `${st.total} <span class="mu">(тестов ${st.testsN})</span>`)}
+    ${kv('За 4 недели', `${st.l4N} · ${fmt1(st.perWeek4)} в нед.`)}
+    ${kv('Недель подряд без пропусков', st.streak)}
+    ${kv('Дней отдыха по самочувствию', st.skipped)}
+    ${kv('Общее время', dOrDash(st.timeSec))}
+    ${kv('Средняя тренировка', dOrDash(st.avgDur))}
+    ${kv('Средняя разминка (факт)', st.warmN ? dOrDash(st.avgWarm) : '—')}
+    ${kv('Средняя основная часть', dOrDash(st.avgMain))}
+    ${kv('Типичный интервал между подходами', dOrDash(st.rest))}
+    ${kv('Повторов / подходов всего', `${st.reps} / ${st.sets}`)}
+    ${kv('Повторов за 4 недели', st.reps4)}
+    ${kv('Выполнение плана (4 нед / всё)', `${pct(st.comp4)} / ${pct(st.comp)}`)}
+    ${kv('Средняя тяжесть (1–5)', st.rpe == null ? '—' : fmt1(st.rpe))}
+    ${kv('Подтягивания: максимум', gain('maxPullup'))}${kv('Брусья: максимум', gain('maxDip'))}${kv('Отжимания: максимум', gain('maxPushup'))}${kv('Австралийские: максимум', gain('maxRow'))}
+    <h3>По упражнениям</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Упражнение</th><th>Трен.</th><th>Всего</th><th>Лучший</th><th>Ср./подх.</th></tr>${exRows}</table></div>
+    <p class="mu" style="font-size:13px">«Лучший» — с учётом тестов. «Ср./подх.» и стрелка — только рабочие подходы: среднее последних 3 тренировок против первых 3.</p>`;
+}
+
+/* ---------- Отчёт для нейросети: текст в разметке Markdown, файл .txt (Android разрешает делиться только им) ---------- */
+const SHIFT = {s1:'1-я смена (6–14)', s2:'2-я смена (14–22)', night:'ночная смена', off:'выходной', study:'учёба'};
+function buildReport(){
+  const st = calcStats(), c = cycle(), P = S.settings.profile, L = [];
+  const u = e => e.unit === 'sec' ? ' с' : '';
+  L.push(`# Отчёт трекера калистеники «Турник» — ${fmtDate(ymd())} ${ymd().slice(0, 4)}`, '');
+  L.push('Ниже — мои тренировки, выгруженные из приложения. Проанализируй прогресс, регулярность, восстановление и подскажи, что поменять.', '');
+  L.push('## Профиль');
+  L.push(`- Мужчина, ${P.age} лет, рост ${P.height} см, вес ${st.bwLast ? fmt1(st.bwLast.kg) + ' кг (' + fmtDate(st.bwLast.date) + ')' : 'не указан'}${st.bw7 ? `, среднее за 7 дней ${fmt1(st.bw7)} кг` : ''}; целевой коридор веса ${fmt1(S.settings.corridor[0])}–${fmt1(S.settings.corridor[1])} кг.`);
+  L.push('- Уровень: новичок в калистенике. Тренируется на уличной площадке (турник, брусья, кольца), зимой в тёплых рабочих перчатках; до площадки бежит ~5 мин.');
+  L.push(`- Снаряжение: резинка для подтягиваний — ${S.settings.hasBand ? 'есть' : 'нет'}.`);
+  L.push('', '## Программа');
+  L.push(`- Схема: блоки по 4 недели, ${CONFIG.perWeek} тренировки в неделю, чередование A/B, неделя 4 — тест максимумов и разгрузка.`);
+  L.push(`- Подтягивания — сумма повторов за тренировку (нед.1 ×1,5 макс., нед.2 ×2, нед.3 ×2,5) подходами по ½ максимума; базовые — ${Math.round(CONFIG.pct.factor * 100)}% максимума; остальное — фиксированный диапазон.`);
+  L.push(`- Сейчас: ${c.next === 'test' ? 'следующая — тест максимумов' : `блок ${c.block}, неделя ${c.week}${c.deload ? ' (разгрузка)' : ''}, следующая — тренировка ${nextPlan()}`}.`);
+  const ov = Object.entries(S.settings.variantOverrides); if (ov.length) L.push(`- Постоянные замены: ${ov.map(([b, v]) => exName(b) + ' → ' + exName(v)).join('; ')}.`);
+  if (S.flags.recalc.length) L.push(`- Есть невыполненные 2 раза подряд: ${S.flags.recalc.map(r => exName(r.base)).join(', ')}.`);
+  if (S.flags.progress.length) L.push(`- Готово к усложнению: ${S.flags.progress.map(p => exName(p.from) + ' → ' + exName(p.to)).join(', ')}.`);
+  L.push('', '## Максимумы (тесты)');
+  L.push('| Дата | Подтягивания | Брусья | Отжимания | Австралийские |', '|---|---|---|---|---|');
+  S.tests.forEach(t => L.push(`| ${t.date} | ${t.maxPullup || 0} | ${t.maxDip || 0} | ${t.maxPushup || 0} | ${t.maxRow || 0} |`));
+  L.push(`| сейчас | ${S.maxes.maxPullup} | ${S.maxes.maxDip} | ${S.maxes.maxPushup} | ${S.maxes.maxRow} |`);
+  L.push('', '## Сводка');
+  L.push(`- Тренировок: ${st.total} (из них тестов ${st.testsN}), с ${st.firstDate || '—'}; за последние 4 недели ${st.l4N} (${fmt1(st.perWeek4)} в неделю); в среднем ${fmt1(st.perWeekAll)} в неделю за всё время.`);
+  L.push(`- Пропущено по самочувствию (дни отдыха): ${st.skipped}; недель подряд с ≥${CONFIG.streakMinPerWeek} тренировками: ${st.streak}.`);
+  L.push(`- Время: всего ${dOrDash(st.timeSec)}; средняя тренировка ${dOrDash(st.avgDur)}; разминка ${st.warmN ? dOrDash(st.avgWarm) : '—'}; основная часть ${dOrDash(st.avgMain)}; типичный интервал между подходами ${dOrDash(st.rest)}.`);
+  L.push(`- Объём: ${st.reps} повторов, ${st.sets} подходов всего; за 4 недели ${st.reps4} повторов.`);
+  L.push(`- Выполнение плана: ${pct(st.comp4)} за 4 недели, ${pct(st.comp)} за всё время. Средняя тяжесть по ощущениям (1 — легко, 5 — предел): ${st.rpe == null ? 'нет данных' : fmt1(st.rpe)}. Тренировок с «недовосстановлением»: ${st.underRec}.`);
+  L.push('', '## По упражнениям');
+  L.push('| Упражнение | Тренировок | Подходов | Всего | Лучший подход | Средний подход | Тренд | Цель выполнена | С помощью |', '|---|---|---|---|---|---|---|---|---|');
+  st.ex.forEach(o => L.push(`| ${exName(o.v)} | ${o.sessions} | ${o.sets} | ${o.vol}${o.unit === 'sec' ? ' с' : ''} | ${o.best} (${o.bestDate}) | ${o.avgSet == null ? '—' : fmt1(o.avgSet)} | ${o.trend == null ? '—' : (o.trend > 0 ? '+' : '') + Math.round(o.trend * 100) + '%'} | ${o.hitPct == null ? '—' : o.hitPct + '% подходов'} | ${o.assisted} |`));
+  L.push('', 'Лучший подход учитывает тесты; средний подход, тренд (последние 3 тренировки против первых 3) и выполнение цели — только рабочие подходы.');
+  L.push('', '## Вес тела');
+  L.push(S.bodyweight.length ? S.bodyweight.map(b => `${b.date}: ${fmt1(b.kg)}`).join('; ') : 'нет записей');
+  L.push('', '## Тренировки по порядку', '* — подход с помощью; формат «сделано/цель».', '');
+  S.sessions.forEach(s => {
+    const pc = s.precheck || {};
+    const cond = [pc.shift && SHIFT[pc.shift], pc.sleepH != null && `сон ${fmt1(pc.sleepH)} ч`, pc.doms != null && `крепатура ${pc.doms}/10`,
+      pc.place === 'home' ? 'дома' : pc.place === 'street' ? `улица ${pc.temp > 0 ? '+' : ''}${pc.temp}°` : pc.weather && ({dry:'сухо', wet:'мокро', ice:'гололёд', home:'дома'}[pc.weather] || pc.weather),
+      pc.ran && pc.place === 'street' && 'бежал до площадки', pc.wet && 'мокрые снаряды'].filter(Boolean).join(', ');
+    if (s.type === 'rest') { L.push(`### ${s.date} — день отдыха вместо тренировки`, `Условия: ${cond}`, ''); return; }
+    L.push(`### ${s.date} — ${sesTitle(s)}${s.type !== 'test' ? ` (блок ${s.block}, неделя ${s.week}${s.deload ? ', разгрузка' : ''})` : ''}`);
+    L.push(`- Статус: ${s.status === 'done' ? 'выполнена' : 'частично'}${s.completion != null ? `, план ${s.completion}%` : ''}; время ${s.durationSec ? fmtDur(s.durationSec) : (s.durationMin || 0) + ' мин'}${s.warmup ? `, разминка ${s.warmup.skipped ? 'пропущена' : `${s.warmup.done}/${s.warmup.total} пунктов${s.warmup.sec != null ? ', ' + fmtDur(s.warmup.sec) : ''}`}` : ''}${s.rpe ? `; тяжесть ${s.rpe}/5 (${RPE[s.rpe - 1]})` : ''}${s.underRecovered ? '; недовосстановление' : ''}.`);
+    if (cond) L.push(`- Условия: ${cond}.`);
+    const gaps = restGaps(s); if (gaps.length) L.push(`- Интервал между подходами: медиана ${fmtDur(median(gaps))}.`);
+    s.exercises.forEach(e => {
+      const plan = e.dosing === 'test' ? 'тест на максимум' : e.total ? `сумма ${e.total}, по ${e.perSet}` : `${e.plannedSets}×${e.target}${u(e)}${e.perSide ? ' на ногу' : ''}`;
+      const vals = e.sets.map(x => `${setVal(x)}/${x.target}${x.assisted ? '*' : ''}`).join(', ') || '—';
+      const res = e.skipReason === 'core' ? 'пропущено (переход к прессу)' : e.skipped ? 'пропущено' : e.done && !e.below ? 'выполнено' : 'не полностью';
+      const extra = [e.swappedFrom && `вместо «${exName(e.swappedFrom)}»`, ...e.replaced.map(r => `замена ${exName(r.from)} → ${exName(r.to)} с ${r.atSet + 1}-го подхода`)].filter(Boolean).join('; ');
+      L.push(`  - ${exName(e.variant)} [${plan}]: ${vals}${u(e)} — ${res}${extra ? ' (' + extra + ')' : ''}`);
+    });
+    if (s.testResult) L.push(`- Результат теста: ${Object.keys(MAXL).map(k => `${MAXL[k]} ${s.testResult.before[k] || 0} → ${s.testResult.after[k] || 0}`).join(', ')}.`);
+    if (s.notes) L.push(`- Заметка: ${s.notes.replace(/\s+/g, ' ')}`);
+    L.push('');
+  });
+  return L.join('\n');
+}
+async function shareReport(){
+  const text = buildReport(), name = `turnik-report-${ymd()}.txt`;
+  try {
+    const file = new File([text], name, {type:'text/plain'});
+    if (navigator.canShare && navigator.canShare({files:[file]})) { await navigator.share({files:[file], title:'Отчёт «Турник»'}); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  download(name, text, 'text/plain;charset=utf-8'); toast('Отчёт сохранён в «Загрузки»');
+}
+async function copyReport(){
+  const text = buildReport();
+  try { await navigator.clipboard.writeText(text); toast('Отчёт скопирован — вставь в чат нейросети'); }
+  catch (e) { download(`turnik-report-${ymd()}.txt`, text, 'text/plain;charset=utf-8'); toast('Не удалось скопировать — файл сохранён'); }
 }
 
 /* ---------- Прогресс ---------- */
@@ -1579,6 +1754,8 @@ function renderProgress(){
   const pts = ses.filter(s => s.precheck && s.completion != null);
   // 6. тепловая карта
   app.innerHTML = `<h1>Прогресс</h1>
+    <div class="card"><h2>Статистика</h2>${statsHTML()}
+      <div class="col" style="margin-top:12px"><button class="btn pri" data-act="shareRep">Отчёт для нейросети</button><button class="btn" data-act="copyRep">Скопировать отчёт текстом</button></div></div>
     <div class="card"><h2>Максимумы по тестам</h2>${maxChart}</div>
     <div class="card"><h2>Сумма повторов по неделям</h2>${variants.length ? `<div class="chips" style="margin:8px 0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${variants.map(v => `<button class="chip ${v === progEx ? 'on' : ''}" data-act="pex" data-arg="${v}">${esc(exName(v))}</button>`).join('')}</div>
       ${barChart(weeks.map(fmtDate).map(s => s.split(' ')[0]), weekly)}<p class="mu" style="font-size:13px">Подписи — понедельник недели.</p>` : '<p class="mu">Пока нет данных.</p>'}</div>
@@ -1586,9 +1763,10 @@ function renderProgress(){
     <div class="card"><h2>Вес тела</h2>${bw}</div>
     <div class="card"><h2>Сон и крепатура против выполнения</h2>${pts.length ? `<div class="row" style="gap:6px">${scatter(pts.map(s => [s.precheck.sleepH, s.completion / 100]), 'сон, ч', [4, 10])}${scatter(pts.map(s => [s.precheck.doms, s.completion / 100]), 'крепатура', [0, 10])}</div>` : '<p class="mu">Появится после тренировок.</p>'}</div>
     <div class="card"><h2>Календарь</h2>${heatmap()}</div>
-    <div class="card"><h2>История</h2>${S.sessions.filter(s => s.type !== 'rest').slice(-15).reverse().map(s => `<button class="lib-item" data-act="hist" data-arg="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(sesTitle(s))}<br><span class="mu" style="font-size:14px">${fmtDate(s.date)}${s.durationMin ? ' · ' + s.durationMin + ' мин' : ''}</span></span><span class="${s.status === 'done' ? 'ac' : 'warn'}">${s.status === 'done' ? '✓' : s.type === 'test' ? '≈' : (s.completion ?? 0) + '%'}</span></button>`).join('') || '<p class="mu">Пока пусто.</p>'}</div>`;
+    <div class="card"><h2>История</h2>${S.sessions.filter(s => s.type !== 'rest').slice(-15).reverse().map(s => `<button class="lib-item" data-act="hist" data-arg="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(sesTitle(s))}<br><span class="mu" style="font-size:14px">${fmtDate(s.date)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : s.durationMin ? ' · ' + s.durationMin + ' мин' : ''}${s.rpe ? ' · тяжесть ' + s.rpe + '/5' : ''}</span></span><span class="${s.status === 'done' ? 'ac' : 'warn'}">${s.status === 'done' ? '✓' : s.type === 'test' ? '≈' : (s.completion ?? 0) + '%'}</span></button>`).join('') || '<p class="mu">Пока пусто.</p>'}</div>`;
   ACT.pex = v => { progEx = v; renderProgress(); };
   ACT.hist = id => go('summary', id);
+  ACT.shareRep = shareReport; ACT.copyRep = copyReport;
 }
 function bodyChart(){
   const data = S.bodyweight.filter(b => daysBetween(b.date, ymd()) <= 70);
@@ -1678,11 +1856,11 @@ function exportJson(){
 }
 function exportCsv(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','place','temp_c','ran','duration_min','notes']];
+  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','place','temp_c','ran','duration_min','duration_sec','warmup_sec','rpe','notes']];
   S.sessions.forEach(s => {
     const pc = s.precheck || {};
-    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.notes]);
-    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.notes])));
+    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.rpe ?? '', s.notes]);
+    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.rpe ?? '', s.notes])));
   });
   download(`turnik-history-${ymd()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   S.settings.lastExport = Date.now(); save(); toast('CSV готов');
@@ -1705,12 +1883,16 @@ function renderSettings(){
   const maxRow = (k) => `<div class="kv" style="align-items:center"><span>${MAXL[k]}</span><div class="stepper sm"><button class="sb" data-act="max" data-arg="${k}|-1">${ic('minus')}</button><div class="sv" style="font-size:22px">${S.maxes[k]}</div><button class="sb" data-act="max" data-arg="${k}|1">${ic('plus')}</button></div></div>`;
   const tog = (k, l) => `<button class="btn ${st[k] ? '' : 'ghost'}" style="justify-content:space-between;margin-bottom:8px" data-act="tog" data-arg="${k}"><span>${l}</span><span class="${st[k] ? 'ac' : 'mu'}">${st[k] ? 'Вкл' : 'Выкл'}</span></button>`;
   const le = st.lastExport ? new Date(st.lastExport).toLocaleDateString('ru-RU') : 'не было';
+  const profRow = (k, l, u) => `<div class="kv" style="align-items:center"><span>${l}</span><div class="stepper sm"><button class="sb" data-act="prof" data-arg="${k}|-1">${ic('minus')}</button><div class="sv" style="font-size:20px">${st.profile[k]}<small>${u}</small></div><button class="sb" data-act="prof" data-arg="${k}|1">${ic('plus')}</button></div></div>`;
   app.innerHTML = `<h1>Настройки и данные</h1>
     <h3>Данные</h3><div class="card col"><p class="mu" style="margin:0">Последний экспорт: ${le}. Хранилище: ${DB.db ? 'IndexedDB + резерв' : 'localStorage'}.</p>
       <button class="btn pri" data-act="exportJson">Экспорт всех данных (JSON)</button>
       <button class="btn" data-act="importJson">Импорт из JSON</button>
       <button class="btn" data-act="exportCsv">Экспорт истории (CSV)</button>
+      <button class="btn" data-act="shareRep">Отчёт для нейросети (файл)</button>
+      <button class="btn ghost" data-act="copyRep">Скопировать отчёт текстом</button>
       <input type="file" id="impf" accept=".json,application/json" class="hide"></div>
+    <h3>Профиль (для отчёта)</h3><div class="card">${profRow('age', 'Возраст', 'лет')}${profRow('height', 'Рост', 'см')}</div>
     <h3>Сигналы</h3>${tog('sound', 'Звук в конце отдыха')}${tog('vibration', 'Вибрация в конце отдыха')}
       <button class="btn ghost" data-act="testSig">Проверить сигнал</button>
     <h3>Снаряжение</h3>${tog('hasBand', 'Есть резинка для подтягиваний')}
@@ -1722,7 +1904,8 @@ function renderSettings(){
     <h3>Опасная зона</h3><button class="btn danger" data-act="reset">Сбросить все данные</button>
     <p class="mu" style="font-size:13px;margin-top:16px">Схема данных v${S.schemaVersion}. Работает офлайн; данные только на этом телефоне.</p>`;
   $('#impf').onchange = e => { const f = e.target.files[0]; if (f) importJson(f); e.target.value = ''; };
-  ACT.exportJson = exportJson; ACT.exportCsv = exportCsv;
+  ACT.exportJson = exportJson; ACT.exportCsv = exportCsv; ACT.shareRep = shareReport; ACT.copyRep = copyReport;
+  ACT.prof = a => { const [k, d] = a.split('|'); st.profile[k] = clamp(st.profile[k] + (+d), k === 'age' ? 10 : 120, k === 'age' ? 99 : 230); save(); renderSettings(); };
   ACT.importJson = () => $('#impf').click();
   ACT.tog = k => { st[k] = !st[k]; save(); renderSettings(); };
   ACT.testSig = () => { unlockAudio(); const s = st.sound, v = st.vibration; beep(); buzz([300, 120, 300]); if (!s && !v) toast('Звук и вибрация выключены'); };
@@ -1749,7 +1932,7 @@ function renderSettings(){
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   await load();
-  if (S.current) { route = 'workout'; Wake.on(); }
+  if (S.current) { route = 'workout'; Wake.on(); startClock(); }
   render();
 })();
 </script>
