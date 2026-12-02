@@ -28,6 +28,7 @@ PWA-трекер калистеники для одного пользовате
 | Тренировка, подходы, отдых | `renderWorkout()`, `renderWBody()`, `workoutActs()`, `startRest()` |
 | Анимация скелета (IK) | `solvePose()`, `figureSVG()`, `drawFigure()`, `mountPlayer()` |
 | Секундомер тренировки | `clockHTML()`, `startClock()` |
+| Автокоррекция плана (усложнение, снижение, ранний тест, облегчение) по RPE | `autoAdjust()`, `undoAdjust()`, `S.flags.changes/log/easyNext` |
 | Итог, статистика, отчёт для нейросети | `renderSummary()`, `calcStats()`, `buildReport()` |
 | Звук, вибрация, экран не гаснет | `beep()`, `buzz()`, `Wake` |
 | Роутинг и обработчики кнопок | `go()`, объект `ACT` + атрибуты `data-act` |
