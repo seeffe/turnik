@@ -10,3 +10,6 @@ tools/out/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Handoff-файлы для проекта Maks (копия в /mnt/project-files)
+handoffs/
