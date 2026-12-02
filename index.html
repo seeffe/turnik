@@ -49,6 +49,37 @@ button,input,textarea{font-family:var(--ff)}
 .wu .dur{color:var(--mu);font-size:14px;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .wu .play{flex:0 0 auto;min-width:64px;min-height:48px;border-radius:12px;border:1px solid var(--ac);background:var(--acb);color:var(--ac);font:700 15px var(--ff);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px}
 .wu .play .ic{width:16px;height:16px}
+.wseg{display:flex;gap:4px;margin:0 0 12px}
+.wseg i{flex:1;height:6px;border-radius:3px;background:var(--s3)}
+.wseg i.done{background:var(--ac)}
+.wseg i.cur{background:var(--tx)}
+.wstep h2{margin:0 0 2px;font-size:24px;line-height:1.2}
+.wnote{margin:0 0 10px;color:var(--ac);font-weight:600}
+.wrow{display:flex;gap:12px;align-items:center}
+.wrow #wanim{flex:1.2;min-width:0}
+.wtimer{flex:1;min-width:0;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wtimer svg{display:block;width:100%;height:auto;transform:rotate(-90deg)}
+.wtimer circle{fill:none;stroke-width:8}
+.wtimer .trk{stroke:var(--s3)}
+.wtimer .bar{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.wtimer.prep .bar{stroke:var(--warn)}
+.wtimer.paused .bar,.wtimer.idle .bar{stroke:var(--mu)}
+.wtimer .wt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.wtimer b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.wtimer.prep b{color:var(--warn);font-size:44px}
+.wtimer small{color:var(--mu);font-size:13px;margin-top:4px}
+ol.cues{margin:12px 0 0;padding-left:22px}
+ol.cues li{margin:5px 0}
+.wnext{margin:10px 0 0;font-size:14px}
+.wctl{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}
+.wctl .iconb[disabled]{opacity:.35}
+.wctl .btn .ic{width:20px;height:20px}
+.wu.cur{border-color:var(--ac)}
+.wlist{margin:0 0 8px}
+.wlist summary .ic{width:20px;height:20px;margin-right:8px}
+.wfin{text-align:center;padding:28px 16px}
+.wfin-ic{width:72px;height:72px;border-radius:50%;background:var(--ac);color:#08170d;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.wfin-ic .ic{width:40px;height:40px;stroke-width:3}
 .alt{display:block;width:100%;text-align:left;background:var(--s2);border:1px solid var(--s3);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:var(--tx);font:600 16px/1.3 var(--ff);min-height:56px}
 .alt small{display:block;color:var(--mu);font-weight:400;font-size:13px;margin-top:2px}
 #modal .mbox{max-height:88vh;overflow-y:auto}
@@ -324,16 +355,57 @@ const CONFIG = {
     jointMult: [[20,0.8],[10,1],[0,1.3],[-99,1.6]],   // [от t°, множитель суставной части]
     tagNames: {pull:'тяга', dip:'брусья', push:'отжимания', legs:'ноги', core:'пресс'},
     items: [
-      {id:'neck',      name:'Шея: наклоны и повороты', note:'по 5 в каждую сторону', sec:30, joint:true},
-      {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true},
-      {id:'wrists',    name:'Запястья и локти',        note:'круги в замке, мягкий упор на ладони', sec:40, joint:true, need:['push','dip']},
-      {id:'hips',      name:'Таз и махи ногами',       note:'8 кругов + 8 махов на ногу', sec:50, joint:true, need:['legs','core']},
-      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true, need:['legs']},
-      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35, need:['push','dip']},
-      {id:'dip_sup',   name:'Упор на брусьях',         note:'2 × 10 с, плечи вниз от ушей', sec:30, outdoor:true, need:['dip']},
-      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, outdoor:true, timed:true, need:['pull']},
-      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:35, outdoor:true, need:['pull']}
-    ]
+      {id:'neck',      name:'Шея: наклоны и повороты', note:'по 5 в каждую сторону', sec:30, joint:true,
+        cues:['Наклоны вперёд-назад и к плечам, потом повороты','Медленно, без рывков','Круги головой не делай']},
+      {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true,
+        cues:['Руки прямые, круги большие','10 вперёд, затем 10 назад','Плечи не поднимай к ушам']},
+      {id:'wrists',    name:'Запястья и локти',        note:'круги в замке, мягкий упор на ладони', sec:40, joint:true, need:['push','dip'],
+        cues:['Пальцы в замок — 10 кругов кистями','10 кругов в локтях','На четвереньках перекатывайся вперёд-назад на ладонях']},
+      {id:'hips',      name:'Таз и махи ногами',       note:'8 кругов + 8 махов на ногу', sec:50, joint:true, need:['legs','core'],
+        cues:['Руки на поясе — 8 кругов тазом в каждую сторону','Держись за опору — 8 махов каждой ногой','Махи свободные, без рывка в конце']},
+      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true, need:['legs'],
+        cues:['Присед до половины, 10 раз','Пятки на земле, колени по линии носков','Темп спокойный']},
+      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35, need:['push','dip'],
+        cues:['Упор лёжа, руки прямые','Сведи лопатки — грудь опустится на пару сантиметров','Разведи лопатки — спина круглая']},
+      {id:'dip_sup',   name:'Упор на брусьях',         note:'2 × 10 с, плечи вниз от ушей', sec:30, outdoor:true, need:['dip'],
+        cues:['Выйди в упор, руки прямые','Тяни плечи вниз, шея длинная','2 раза по 10 с, между ними короткий отдых']},
+      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, outdoor:true, need:['pull'],
+        cues:['Хват чуть шире плеч','Ноги расслаблены, плечи чуть тянешь вниз','Спрыгни, если немеют пальцы']},
+      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:35, outdoor:true, need:['pull'],
+        cues:['Вис на прямых руках','Опусти плечи вниз — тело чуть поднимется','Локти не сгибай']}
+    ],
+    /* Демонстрации для пошаговой разминки (тот же скелет, что у упражнений). */
+    demos: {
+      pulse: {name:'Бег на месте', equip:[], seq:[{to:1,dur:0.35,hold:0.05},{to:0,dur:0.35,hold:0.05}], poses:[
+        {hip:[130,94], torso:88, armN:{ang:[-120,70]}, armF:{ang:[-55,75]}, legN:{ang:[-90,3]}, legF:{ang:[-15,100]}},
+        {hip:[130,94], torso:88, armN:{ang:[-55,75]}, armF:{ang:[-120,70]}, legN:{ang:[-15,100]}, legF:{ang:[-90,3]}} ]},
+      neck: {name:'Наклоны головы', equip:[], seq:[{to:1,dur:1.2,hold:0.3},{to:0,dur:1.2,hold:0.3}], poses:[
+        {hip:[130,93], torso:90, head:-55, arms:{ang:[-92,8]}, legs:{ang:[-90,2]}},
+        {hip:[130,93], torso:90, head:40,  arms:{ang:[-92,8]}, legs:{ang:[-90,2]}} ]},
+      shoulders: {name:'Круги руками', equip:[], seq:[{to:1,dur:1.4}], poses:[
+        {hip:[130,93], torso:90, arms:{ang:[-90,0]},  legs:{ang:[-90,2]}},
+        {hip:[130,93], torso:90, arms:{ang:[270,0]},  legs:{ang:[-90,2]}} ]},
+      wrists: {name:'Перекаты на ладонях', equip:[], seq:[{to:1,dur:1.2,hold:0.3},{to:0,dur:1.2,hold:0.3}], poses:[
+        {hip:[88,46],  torso:8,  head:-10, arms:{ik:[146,4]}, legs:{ang:[-92,90], foot:180}},
+        {hip:[100,46], torso:-2, head:-10, arms:{ik:[146,4]}, legs:{ang:[-78,102], foot:180}} ]},
+      hips: {name:'Махи ногой', equip:[], seq:[{to:1,dur:0.7,hold:0.05},{to:0,dur:0.7,hold:0.05}], poses:[
+        {hip:[125,94], torso:92, armN:{ang:[-80,10]}, armF:{ang:[-60,30]}, legF:{ang:[-90,2]}, legN:{ang:[-140,15]}},
+        {hip:[125,94], torso:92, armN:{ang:[-80,10]}, armF:{ang:[-60,30]}, legF:{ang:[-90,2]}, legN:{ang:[-30,10]}} ]},
+      squat: {name:'Неглубокие приседания', equip:[], seq:[{to:1,dur:1,hold:0.2},{to:0,dur:1,hold:0.2}], poses:[
+        {hip:[130,93], torso:90, arms:{ang:[-80,10]}, legs:{ik:[132,8], foot:0}},
+        {hip:[115,70], torso:72, arms:{ang:[-5,5]},   legs:{ik:[132,8], foot:0}} ]},
+      scap_push: {name:'Отжимания лопатками', equip:[], seq:[{to:1,dur:0.8,hold:0.3},{to:0,dur:0.8,hold:0.3}], poses:[
+        {sh:[174.6,60], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,14], foot:-65}},
+        {sh:[174.6,55], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,14], foot:-65}} ]},
+      dip_sup: {name:'Упор на брусьях', equip:[{t:'pbar',y:125,x1:70,x2:200}], seq:[{to:1,dur:0.8,hold:1},{to:0,dur:0.8,hold:0.6}], poses:[
+        {sh:[139,176], torso:86, arms:{ik:[140,125]}, legs:{ang:[-100,70]}},
+        {sh:[139,180], torso:86, arms:{ik:[140,125]}, legs:{ang:[-100,70]}} ]},
+      hang: {name:'Вис', equip:[{t:'bar',x:130,y:230}], hold:true, poses:[
+        {sh:[129,175], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}} ]},
+      scap_pull: {name:'Лопаточные подтягивания', equip:[{t:'bar',x:130,y:230}], seq:[{to:1,dur:0.8,hold:0.4},{to:0,dur:1,hold:0.3}], poses:[
+        {sh:[129,173], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}},
+        {sh:[129,180], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}} ]}
+    }
   },
   cooldown: [
     'Вис на перекладине 20–30 с — разгрузить позвоночник',
@@ -533,7 +605,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6
 const IC = {
   back:'<path d="M15 5l-7 7 7 7"/>', close:'<path d="M6 6l12 12M18 6L6 18"/>', next:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   minus:'<path d="M5 12h14"/>', plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  play:'<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>', swap:'<path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/>'
+  play:'<path d="M8 5.5v13l10-6.5z" fill="currentColor"/>', pause:'<path d="M8 5v14M16 5v14" stroke-width="3.2"/>',
+  prev:'<path d="M6 5v14M18 5.5v13L9 12z" fill="currentColor"/>', skip:'<path d="M18 5v14M6 5.5v13L15 12z" fill="currentColor"/>', list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', swap:'<path d="M7 4L3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/>'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -755,27 +828,28 @@ function buildWarmup(pc, ses){
   let pulse, pulseNote;
   if (street && pc.ran) { pulse = sum(W.afterRunColdSec.filter(([lim]) => t < lim).map(x => x[1])); pulseNote = 'после пробежки — чтобы не остыть'; }
   else { pulse = W.pulseSec + (street ? sum(W.pulseColdAdd.filter(([lim]) => t < lim).map(x => x[1])) : 0); pulseNote = 'бег на месте, джампинг-джеки'; }
-  if (pulse) items.push({id:'pulse', name:'Общий разогрев', note:pulseNote, sec:pulse, timed:true});
+  if (pulse) items.push({id:'pulse', name:'Общий разогрев', note:pulseNote, sec:pulse, timed:true, demo:'w:pulse',
+    cues:street && pc.ran ? ['Лёгкий бег на месте или джампинг-джеки','Не дай себе остыть, пока снимаешь куртку'] : ['Бег на месте с высоким коленом или джампинг-джеки','Темп — чтобы стало тепло, без одышки']});
   const m = stepVal(W.jointMult, t);
   const tags = sesTags(ses);
   W.items.forEach(it => {
     if (it.outdoor && (!street || ses.type === 'home')) return;
     if (it.need && !it.need.some(x => tags.has(x))) return;
-    items.push({id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:!!it.timed});
+    items.push({id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:true, demo:'w:' + it.id, cues:it.cues || []});
   });
   const f = ses.exercises[0];
-  if (f && ses.type === 'test') items.push({id:'ramp', name:'Подводящие подходы', note:'2 × 2 подтягивания, отдых 1 мин', sec:150});
+  if (f && ses.type === 'test') items.push({id:'ramp', name:'Подводящие подходы', note:'2 × 2 подтягивания, отдых 1 мин', sec:150, timed:true, demo:f.variant, cues:['2 подтягивания вполсилы','Минута отдыха','Ещё 2 — и к тесту']});
   else if (f) {
     const n = f.unit === 'sec' ? Math.max(5, Math.round(nextTarget(f) / 2)) + ' с' : Math.max(1, Math.round(nextTarget(f) * 0.4)) + ' повт.';
-    items.push({id:'ramp', name:'Подводящий подход', note:`${exName(f.variant)}: ${n} вполсилы`, sec:45});
+    items.push({id:'ramp', name:'Подводящий подход', note:`${exName(f.variant)}: ${n} вполсилы`, sec:45, timed:true, demo:f.variant, cues:['Как рабочий подход, но вполсилы','Это проверка техники, не нагрузка']});
     const dp = ses.exercises.find((e, i) => i > 0 && EXD(e.variant).equip.some(q => q.t === 'pbar'));
-    if (dp && dp.unit === 'reps') items.push({id:'ramp2', name:'Подводящий на брусьях', note:`${exName(dp.variant)}: ${Math.max(1, Math.round(nextTarget(dp) * 0.4))} повт. вполсилы`, sec:40});
+    if (dp && dp.unit === 'reps') items.push({id:'ramp2', name:'Подводящий на брусьях', note:`${exName(dp.variant)}: ${Math.max(1, Math.round(nextTarget(dp) * 0.4))} повт. вполсилы`, sec:40, timed:true, demo:dp.variant, cues:['Вполсилы, полная амплитуда','Плечи вниз от ушей']});
   }
   const tips = [`Подобрано под: ${[...tags].map(x => W.tagNames[x]).join(', ')}.`];
   if (street && pc.ran) tips.push(`Пробежка ~${W.runMin} мин засчитана как общий разогрев.`);
   if (street && t < 5) tips.push('Разминайся в куртке, снимай её перед первым подходом.');
   if (street && t < 0) tips.push('В мороз суставная часть длиннее — не спеши.');
-  return {items, tips, min:Math.max(1, Math.round(sum(items.map(i => i.sec)) / 60)), done:{}, timer:null};
+  return {items, tips, min:Math.max(1, Math.round(sum(items.map(i => i.sec)) / 60)), done:{}, idx:0, run:null, left:null};
 }
 const estMain = ses => Math.round(sum(ses.exercises.map(e => plannedSetsOf(e) * (40 + (e.rest || 90)))) / 60);
 function newSession(kind, pc, c){
@@ -904,11 +978,13 @@ function drawFigure(svg, f, ex){
   svg.querySelector('[data-s="jts"]').innerHTML = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3"/>`).join('');
 }
 const DEFAULT_SEQ = [{to:1, dur:1, hold:0.4}, {to:0, dur:2, hold:0.4}];
-function mountPlayer(host, exId){
-  const ex = EXD(exId); if (!ex || !host) return;
+const demoOf = id => typeof id === 'string' && id.startsWith('w:') ? CONFIG.warmup.demos[id.slice(2)] : EXD(id);
+function mountPlayer(host, exId, bare){
+  const ex = typeof exId === 'object' ? exId : demoOf(exId); if (!ex || !host) return;
   const poses = getPoses(ex), face = ex.face || 1;
   host.innerHTML = `<div class="player"><div class="figw ${S.settings.animCollapsed ? 'hide' : ''}">${figureSVG(ex)}</div>
-    <div class="pctl"><button data-p="pause">Пауза</button><button data-p="s05">0,5×</button><button data-p="s1">1×</button><button data-p="fold">${S.settings.animCollapsed ? 'Показать' : 'Свернуть'}</button></div></div>`;
+    <div class="pctl ${bare ? 'hide' : ''}"><button data-p="pause">Пауза</button><button data-p="s05">0,5×</button><button data-p="s1">1×</button><button data-p="fold">${S.settings.animCollapsed ? 'Показать' : 'Свернуть'}</button></div></div>`;
+  if (bare) host.querySelector('.figw').classList.remove('hide');
   const svg = host.querySelector('svg'), wrap = host.querySelector('.figw');
   let paused = false, t = 0, last = performance.now();
   const segs = [];
@@ -941,7 +1017,7 @@ function mountPlayer(host, exId){
   function frame(now){
     if (!host.isConnected || !svg.isConnected) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (!paused && !S.settings.animCollapsed && !document.hidden) { t += dt * (S.settings.animSpeed || 1); drawFigure(svg, solvePose(poseAt(t), face), ex); }
+    if (!paused && (bare || !S.settings.animCollapsed) && !document.hidden) { t += dt * (S.settings.animSpeed || 1); drawFigure(svg, solvePose(poseAt(t), face), ex); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -950,7 +1026,7 @@ function mountPlayer(host, exId){
    В консоли: validatePoses() → [] если всё в порядке. */
 function validatePoses(){
   const errs = [];
-  for (const [id, ex] of Object.entries(CONFIG.exercises)) {
+  for (const [id, ex] of [...Object.entries(CONFIG.exercises), ...Object.entries(CONFIG.warmup.demos).map(([k, v]) => ['разминка:' + k, v])]) {
     const poses = getPoses(ex), face = ex.face || 1, n = poses.length;
     const pairs = n === 1 ? [[0,0]] : []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) pairs.push([i,j]);
     for (const [a, b] of pairs) for (let k = 0; k <= 20; k++) {
@@ -1024,6 +1100,13 @@ function beep(){
       g.gain.exponentialRampToValueAtTime(0.5, t0+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+d+0.18);
       o.connect(g).connect(actx.destination); o.start(t0+d); o.stop(t0+d+0.2); });
   } catch (e) {}
+}
+function blip(f = 880){ // короткий сигнал отсчёта 3-2-1
+  if (!S.settings.sound || !actx) return;
+  try { const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+    o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.14); } catch (e) {}
 }
 function buzz(p){ if (S.settings.vibration && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
 const Wake = {
@@ -1300,35 +1383,92 @@ function clockTick(){
   document.querySelectorAll('[data-clock]').forEach(el => { if (el.textContent !== t) el.textContent = t; });
 }
 function startClock(){ if (!clockIv) clockIv = setInterval(clockTick, 1000); clockTick(); }
+/* Пошаговая разминка: один пункт на экране — анимация «как делать», подсказки, большой таймер.
+   Таймер идёт по часам (Date.now). Когда время пункта вышло — сигнал, пункт отмечен, 5 с «приготовься» и следующий стартует сам.
+   Состояние в S.current.warm: idx — текущий пункт, run — {mode:'prep'|'go', endsAt} или null, left — сколько осталось на паузе. */
+const WARM_PREP = 5, RING_C = 2 * Math.PI * 54;
+function warmLeft(w, it){ return w.run ? Math.max(0, (w.run.endsAt - Date.now()) / 1000) : (w.left != null ? w.left : it.sec); }
+function warmFix(w){ // старые данные (до пошаговой разминки) и границы индекса
+  if (w.idx == null) { const k = w.items.findIndex(i => !w.done[i.id]); w.idx = k < 0 ? w.items.length : k; w.run = null; w.left = null; }
+  delete w.timer;
+  w.idx = clamp(w.idx, 0, w.items.length);
+}
 function renderWarmup(){
-  const cur = S.current, w = cur.warm;
-  const doneN = w.items.filter(i => w.done[i.id]).length;
-  app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
-      <div class="t">Разминка <span class="mu">${doneN}/${w.items.length} · ~${w.min} мин</span></div>${clockHTML()}</div>
-    ${w.tips.length ? `<div class="ban info">${w.tips.map(esc).join('<br>')}</div>` : ''}
-    ${w.items.map(it => { const on = !!w.done[it.id];
-      return `<div class="wu ${on ? 'on' : ''}" data-act="wtog" data-arg="${it.id}" role="button"><span class="box">${ic('check')}</span>
-        <span class="txt">${esc(it.name)}<small>${esc(it.note)}</small></span>
-        ${it.timed && !on ? `<button class="play" data-act="wplay" data-arg="${it.id}" id="wp_${it.id}">${ic('play')}${fmtS(it.sec)}</button>` : `<span class="dur">${fmtS(it.sec)}</span>`}</div>`; }).join('')}
-    <p class="mu" style="font-size:14px">Отмечай пункты касанием. У пунктов на время есть таймер.</p>
-    <button class="btn ghost" data-act="wskip">Пропустить разминку</button>`;
-  setBar(`<button class="btn pri" data-act="wdone">К тренировке ${ic('next')}</button>`);
+  const cur = S.current, w = cur.warm; warmFix(w);
+  const n = w.items.length, it = w.items[w.idx], doneN = w.items.filter(i => w.done[i.id]).length;
+  const head = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
+      <div class="t">Разминка <span class="mu">${it ? `${w.idx + 1} из ${n}` : 'готова'}</span></div>${clockHTML()}</div>
+    <div class="wseg">${w.items.map((x, i) => `<i class="${w.done[x.id] ? 'done' : ''}${i === w.idx ? ' cur' : ''}"></i>`).join('')}</div>`;
+  const list = `<details class="wlist"${it ? '' : ' open'}><summary>${ic('list')}Весь план · ${doneN} из ${n} · ~${w.min} мин</summary>
+      ${w.items.map((x, i) => `<div class="wu ${w.done[x.id] ? 'on' : ''}${i === w.idx ? ' cur' : ''}" data-act="wjump" data-arg="${i}" role="button">
+        <span class="box" data-act="wtog" data-arg="${x.id}" role="checkbox" aria-checked="${!!w.done[x.id]}">${ic('check')}</span>
+        <span class="txt">${esc(x.name)}<small>${esc(x.note)}</small></span><span class="dur">${fmtS(x.sec)}</span></div>`).join('')}
+      ${w.tips.length ? `<div class="ban info">${w.tips.map(esc).join('<br>')}</div>` : ''}
+      <button class="btn ghost" data-act="wskip">Пропустить разминку</button></details>`;
+  if (!it) {
+    app.innerHTML = `${head}<div class="card wfin"><div class="wfin-ic">${ic('check')}</div><h2>Разминка готова</h2>
+      <p class="mu">${doneN} из ${n} пунктов · идёт <b data-clock></b></p><p class="mu" style="margin:0">Первое упражнение: ${esc(exName(cur.session.exercises[0].variant))}</p></div>${list}`;
+    setBar(`<button class="btn pri" data-act="wdone">К тренировке ${ic('next')}</button>`);
+  } else {
+    const next = w.items.slice(w.idx + 1).find(x => !w.done[x.id]);
+    app.innerHTML = `${head}<div class="card wstep">
+        <h2>${esc(it.name)}</h2><p class="wnote">${esc(it.note)}</p>
+        <div class="wrow"><div id="wanim"></div>
+          <div class="wtimer" data-act="wplay" role="button" aria-label="Старт или пауза">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="54"/><circle class="bar" id="wring" cx="60" cy="60" r="54" stroke-dasharray="${RING_C.toFixed(1)}"/></svg>
+            <div class="wt"><b id="wtime"></b><small id="wstate"></small></div></div></div>
+        ${it.cues && it.cues.length ? `<ol class="cues">${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+        <p class="mu wnext">${next ? `Дальше: ${esc(next.name)}` : 'Это последний пункт'}</p></div>
+      ${list}<button class="btn ghost" data-act="wdone" style="margin-top:4px">К тренировке ${ic('next')}</button>`;
+    mountPlayer($('#wanim'), it.demo || 'w:pulse', true);
+    setBar(`<div class="wctl"><button class="iconb" data-act="wprev" aria-label="Предыдущий пункт"${w.idx ? '' : ' disabled'}>${ic('prev')}</button>
+      <button class="btn pri" data-act="wplay" id="wplayb"></button>
+      <button class="iconb" data-act="wnext" aria-label="Готово, следующий пункт">${ic('skip')}</button></div>`);
+  }
+  requestAnimationFrame(() => app.style.setProperty('--pb', (bar.offsetHeight + 20) + 'px'));
   workoutActs();
-  ACT.wtog = id => { if (w.timer && w.timer.id === id) w.timer = null; w.done[id] = !w.done[id]; save(); renderWarmup(); };
-  ACT.wplay = id => { const it = w.items.find(i => i.id === id); unlockAudio();
-    w.timer = w.timer && w.timer.id === id ? null : {id, endsAt:Date.now() + it.sec * 1000}; save(); warmTick(); };
+  const reset = i => { w.idx = clamp(+i, 0, n); w.run = null; w.left = null; save(); window.scrollTo(0, 0); renderWarmup(); };
+  ACT.wplay = () => { const it = w.items[w.idx]; if (!it) return; unlockAudio();
+    if (w.run && w.run.mode === 'go') { w.left = warmLeft(w, it); w.run = null; }                       // пауза
+    else if (w.run && w.run.mode === 'prep') { w.run = {mode:'go', endsAt:Date.now() + it.sec * 1000}; } // начать сразу
+    else { w.run = {mode:'go', endsAt:Date.now() + (w.left != null ? w.left : it.sec) * 1000}; w.left = null; } // старт / продолжить
+    save(); warmUI(); };
+  ACT.wnext = () => { unlockAudio(); warmAdvance(); };
+  ACT.wprev = () => { if (w.idx > 0) reset(w.idx - 1); };
+  ACT.wjump = i => reset(i);
+  ACT.wtog = id => { w.done[id] = !w.done[id]; save(); renderWarmup(); };
   ACT.wdone = () => finishWarmup(false);
   ACT.wskip = () => finishWarmup(true);
-  clearInterval(warmIv); warmIv = setInterval(warmTick, 250); warmTick(); startClock();
+  clearInterval(warmIv); warmIv = setInterval(warmTick, 200); warmUI(); startClock();
+}
+function warmAdvance(){ // текущий пункт выполнен → следующий невыполненный, с отсчётом «приготовься»
+  const w = S.current.warm, it = w.items[w.idx]; if (!it) return;
+  w.done[it.id] = true;
+  const k = w.items.findIndex((x, i) => i > w.idx && !w.done[x.id]);
+  w.idx = k < 0 ? w.items.length : k; w.left = null;
+  w.run = k < 0 ? null : {mode:'prep', endsAt:Date.now() + WARM_PREP * 1000};
+  save(); window.scrollTo(0, 0); renderWarmup();
+}
+function warmUI(){
+  const w = S.current && S.current.warm, it = w && w.items[w.idx]; if (!it) return;
+  const L = warmLeft(w, it), mode = w.run ? w.run.mode : (w.left != null ? 'paused' : 'idle');
+  const frac = mode === 'prep' ? L / WARM_PREP : L / it.sec;
+  const set = (sel, v, prop = 'textContent') => { const el = $(sel); if (el && el[prop] !== v) el[prop] = v; };
+  set('#wtime', mode === 'prep' ? String(Math.ceil(L)) : fmtS(Math.ceil(L)));
+  set('#wstate', {prep:'приготовься', go:'осталось', paused:'пауза', idle:'нажми старт'}[mode]);
+  set('#wplayb', {prep:`${ic('play')}Начать сейчас`, go:`${ic('pause')}Пауза`, paused:`${ic('play')}Продолжить`, idle:`${ic('play')}Старт · ${fmtS(it.sec)}`}[mode], 'innerHTML');
+  const ring = $('#wring'); if (ring) ring.style.strokeDashoffset = (RING_C * (1 - clamp(frac, 0, 1))).toFixed(1);
+  const t = $('.wtimer'); if (t) t.className = 'wtimer ' + mode;
 }
 function warmTick(){
-  const cur = S.current; if (!cur || cur.phase !== 'warmup') { clearInterval(warmIv); return; }
-  const w = cur.warm;
-  w.items.forEach(it => { const b = document.getElementById('wp_' + it.id); if (!b) return;
-    const run = w.timer && w.timer.id === it.id;
-    const txt = run ? fmtS(Math.max(0, Math.ceil((w.timer.endsAt - Date.now()) / 1000))) : fmtS(it.sec);
-    const html = (run ? '' : ic('play')) + txt; if (b.dataset.h !== html) { b.innerHTML = html; b.dataset.h = html; } });
-  if (w.timer && Date.now() >= w.timer.endsAt) { w.done[w.timer.id] = true; w.timer = null; save(); buzz([200, 100, 200]); beep(); renderWarmup(); }
+  const cur = S.current; if (!cur || cur.phase !== 'warmup' || !cur.warm) { clearInterval(warmIv); return; }
+  const w = cur.warm, it = w.items[w.idx]; if (!it || !w.run) return;
+  const L = (w.run.endsAt - Date.now()) / 1000, sec = Math.ceil(L);
+  if (L <= 0) {
+    if (w.run.mode === 'prep') { w.run = {mode:'go', endsAt:w.run.endsAt + it.sec * 1000}; blip(1320); buzz(150); save(); }
+    else { buzz([200, 100, 200]); beep(); warmAdvance(); return; }
+  } else if (sec <= 3 && sec !== w._blip) { w._blip = sec; blip(880); }
+  warmUI();
 }
 function finishWarmup(skipped){
   clearInterval(warmIv);
