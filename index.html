@@ -64,6 +64,7 @@ button,input,textarea{font-family:var(--ff)}
 .wtimer .bar{stroke:var(--ac);stroke-linecap:round;transition:stroke-dashoffset .2s linear}
 .wtimer.prep .bar{stroke:var(--warn)}
 .wtimer.paused .bar,.wtimer.idle .bar{stroke:var(--mu)}
+.wtimer.reps b{font-size:44px;color:var(--ac)}
 .wtimer .wt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .wtimer b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .wtimer.prep b{color:var(--warn);font-size:44px}
@@ -306,6 +307,8 @@ const CONFIG = {
     squat_pause: ['squat'],
     ring_row_feet: ['ring_row']
   },
+  /* Мокрые снаряды на улице: ничего лёжа и на коленях — замена на упражнения в висе / на брусьях (единицы совпадают). */
+  wetSwap: { hollow:['lsit_tuck'], reverse_crunch:['knee_raise'] },
   regressionAdds: { dip_hold: {base:'pushup', dosing:'pct60', from:'maxPushup'} },
   progressions: {
     reverse_lunge:'bulgarian', squat:'squat_pause', squat_pause:'bulgarian',
@@ -360,14 +363,18 @@ const CONFIG = {
     jointMult: [[20,0.8],[10,1],[0,1.3],[-99,1.6]],   // [от t°, множитель суставной части]
     tagNames: {pull:'тяга', dip:'брусья', push:'отжимания', legs:'ноги', core:'пресс'},
     items: [
-      {id:'neck',      name:'Шея: наклоны и повороты', note:'по 5 в каждую сторону', sec:30, joint:true,
-        cues:['Наклоны вперёд-назад и к плечам, потом повороты','Медленно, без рывков','Круги головой не делай']},
+      {id:'neck',      name:'Наклоны головы',          note:'вперёд-назад и к плечам, по 5', sec:25, joint:true,
+        cues:['Медленно наклони голову вперёд, потом назад','Затем к правому и к левому плечу','Без рывков, круги головой не делай']},
       {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true,
         cues:['Руки прямые, круги большие','10 вперёд, затем 10 назад','Плечи не поднимай к ушам']},
-      {id:'wrists',    name:'Запястья и локти',        note:'круги в замке, мягкий упор на ладони', sec:40, joint:true, need:['push','dip'],
-        cues:['Пальцы в замок — 10 кругов кистями','10 кругов в локтях','На четвереньках перекатывайся вперёд-назад на ладонях']},
-      {id:'hips',      name:'Таз и махи ногами',       note:'8 кругов + 8 махов на ногу', sec:50, joint:true, need:['legs','core'],
-        cues:['Руки на поясе — 8 кругов тазом в каждую сторону','Держись за опору — 8 махов каждой ногой','Махи свободные, без рывка в конце']},
+      {id:'wrists',    name:'Круги кистями и локтями', note:'по 10 в каждую сторону', sec:25, joint:true, need:['push','dip'],
+        cues:['Руки перед собой, пальцы в замок','Круги кистями — 10 в одну сторону, 10 в другую','Потом круги в локтях — так же']},
+      {id:'palms',     name:'Перекаты на ладонях',     note:'10 раз вперёд-назад', sec:20, joint:true, need:['push','dip'], floor:true,
+        cues:['Встань на четвереньки, ладони под плечами','Мягко переноси вес вперёд на ладони и обратно','Запястья должны тянуться, а не болеть']},
+      {id:'hip_circles', name:'Круги тазом',           note:'8 в каждую сторону', sec:25, joint:true, need:['legs','core'],
+        cues:['Ноги на ширине плеч, руки на поясе','Большие круги тазом, 8 в одну сторону','Потом 8 в другую']},
+      {id:'leg_swings', name:'Махи ногами',            note:'8 на каждую ногу', sec:30, joint:true, need:['legs','core'],
+        cues:['Держись рукой за опору','8 свободных махов вперёд-назад одной ногой','Потом другой ногой, без рывка в конце']},
       {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true, need:['legs'],
         cues:['Присед до половины, 10 раз','Пятки на земле, колени по линии носков','Темп спокойный']},
       {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35, need:['push','dip'],
@@ -390,10 +397,18 @@ const CONFIG = {
       shoulders: {name:'Круги руками', equip:[], seq:[{to:1,dur:1.4}], poses:[
         {hip:[130,93], torso:90, arms:{ang:[-90,0]},  legs:{ang:[-90,2]}},
         {hip:[130,93], torso:90, arms:{ang:[270,0]},  legs:{ang:[-90,2]}} ]},
-      wrists: {name:'Перекаты на ладонях', equip:[], seq:[{to:1,dur:1.2,hold:0.3},{to:0,dur:1.2,hold:0.3}], poses:[
+      palms: {name:'Перекаты на ладонях', equip:[], seq:[{to:1,dur:1.2,hold:0.3},{to:0,dur:1.2,hold:0.3}], poses:[
         {hip:[88,46],  torso:8,  head:-10, arms:{ik:[146,4]}, legs:{ang:[-92,90], foot:180}},
         {hip:[100,46], torso:-2, head:-10, arms:{ik:[146,4]}, legs:{ang:[-78,102], foot:180}} ]},
-      hips: {name:'Махи ногой', equip:[], seq:[{to:1,dur:0.7,hold:0.05},{to:0,dur:0.7,hold:0.05}], poses:[
+      wrists: {name:'Круги кистями и локтями', equip:[], seq:[{to:1,dur:0.6},{to:0,dur:0.6}], poses:[
+        {hip:[130,93], torso:90, arms:{ang:[-35,55]}, legs:{ang:[-90,2]}},
+        {hip:[130,93], torso:90, arms:{ang:[-15,95]}, legs:{ang:[-90,2]}} ]},
+      hip_circles: {name:'Круги тазом', equip:[], seq:[{to:1,dur:0.9},{to:0,dur:0.9}], poses:[
+        {hip:[119,92], torso:101, arms:{ang:[-112,105]}, legs:{ik:[130,8], foot:0}},
+        {hip:[141,91], torso:79, arms:{ang:[-112,105]}, legs:{ik:[130,8], foot:0}} ]},
+      stand: {name:'Отдых', equip:[], hold:true, poses:[
+        {hip:[130,93], torso:90, arms:{ang:[-92,8]}, legs:{ang:[-90,2]}} ]},
+      leg_swings: {name:'Махи ногой', equip:[], seq:[{to:1,dur:0.7,hold:0.05},{to:0,dur:0.7,hold:0.05}], poses:[
         {hip:[125,94], torso:92, armN:{ang:[-80,10]}, armF:{ang:[-60,30]}, legF:{ang:[-90,2]}, legN:{ang:[-140,15]}},
         {hip:[125,94], torso:92, armN:{ang:[-80,10]}, armF:{ang:[-60,30]}, legF:{ang:[-90,2]}, legN:{ang:[-30,10]}} ]},
       squat: {name:'Неглубокие приседания', equip:[], seq:[{to:1,dur:1,hold:0.2},{to:0,dur:1,hold:0.2}], poses:[
@@ -723,8 +738,9 @@ async function cloudPush(manual){
   if (route === 'settings') render();
 }
 function cloudFromHash(){
-  const m = location.hash.match(/^#cloud=([^|]+)\|(.+)$/); if (!m) return;
-  const url = decodeURIComponent(m[1]), token = decodeURIComponent(m[2]);
+  let h = location.hash; try { h = decodeURIComponent(h); } catch (e) {}   // телефон иногда превращает | в %7C
+  const m = h.match(/^#cloud=([^|]+)\|(.+)$/); if (!m) return;
+  const url = m[1].trim(), token = m[2].trim();
   history.replaceState(null, '', location.pathname + location.search);
   if (!/^https:\/\/script\.google\.com\//.test(url)) { toast('Неверная ссылка синхронизации'); return; }
   cloudSet({url, token, lastAt:0, lastErr:''}); toast('Копия в Google Drive включена'); setTimeout(() => cloudPush(), 500);
@@ -818,6 +834,8 @@ function planExercises(o){
     let variant = S.settings.variantOverrides[s.base];
     if (!variant || !variantOk(variant, o.tplBlock)) variant = s.base;
     if (o.week === 3 && !o.deload && s.week3 && variant === s.base) variant = s.week3;
+    const wet = o.pc && o.pc.wet && o.pc.place !== 'home' && o.kind !== 'home';
+    if (wet && CONFIG.wetSwap[variant]) { const to = CONFIG.wetSwap[variant].find(id => variantOk(id, o.tplBlock)); if (to) { s = {...s, sec:null, reps:null, swappedFrom:s.swappedFrom || variant}; variant = to; } }
     const d = dose(s, variant, o);
     if (o.tplBlock >= 2 && variant === 'pushup' && s.dosing === 'pct60' && d.target >= CONFIG.decline.atReps) {
       variant = 'pushup_decline'; d.target = Math.max(CONFIG.pct.min, Math.floor(d.target * CONFIG.decline.factor));
@@ -869,28 +887,40 @@ function buildWarmup(pc, ses){
   const W = CONFIG.warmup, street = pc.place !== 'home', t = street ? pc.temp : 20, items = [];
   let pulse, pulseNote;
   if (street && pc.ran) { pulse = sum(W.afterRunColdSec.filter(([lim]) => t < lim).map(x => x[1])); pulseNote = 'после пробежки — чтобы не остыть'; }
-  else { pulse = W.pulseSec + (street ? sum(W.pulseColdAdd.filter(([lim]) => t < lim).map(x => x[1])) : 0); pulseNote = 'бег на месте, джампинг-джеки'; }
+  else { pulse = W.pulseSec + (street ? sum(W.pulseColdAdd.filter(([lim]) => t < lim).map(x => x[1])) : 0); pulseNote = 'бег на месте с высоким коленом'; }
   if (pulse) items.push({id:'pulse', name:'Общий разогрев', note:pulseNote, sec:pulse, timed:true, demo:'w:pulse',
-    cues:street && pc.ran ? ['Лёгкий бег на месте или джампинг-джеки','Не дай себе остыть, пока снимаешь куртку'] : ['Бег на месте с высоким коленом или джампинг-джеки','Темп — чтобы стало тепло, без одышки']});
+    cues:street && pc.ran ? ['Лёгкий бег на месте','Не дай себе остыть, пока снимаешь куртку'] : ['Бег на месте, колени повыше','Руки работают как при беге','Темп — чтобы стало тепло, без одышки']});
   const m = stepVal(W.jointMult, t);
   const tags = sesTags(ses);
   W.items.forEach(it => {
     if (it.outdoor && (!street || ses.type === 'home')) return;
+    if (it.floor && street && pc.wet) return;           // мокро: ничего на коленях и лёжа
     if (it.need && !it.need.some(x => tags.has(x))) return;
     items.push({id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:true, demo:'w:' + it.id, cues:it.cues || []});
   });
   const f = ses.exercises[0];
-  if (f && ses.type === 'test') items.push({id:'ramp', name:'Подводящие подходы', note:'2 × 2 подтягивания, отдых 1 мин', sec:150, timed:true, demo:f.variant, cues:['2 подтягивания вполсилы','Минута отдыха','Ещё 2 — и к тесту']});
-  else if (f) {
-    const n = f.unit === 'sec' ? Math.max(5, Math.round(nextTarget(f) / 2)) + ' с' : Math.max(1, Math.round(nextTarget(f) * 0.4)) + ' повт.';
-    items.push({id:'ramp', name:'Подводящий подход', note:`${exName(f.variant)}: ${n} вполсилы`, sec:45, timed:true, demo:f.variant, cues:['Как рабочий подход, но вполсилы','Это проверка техники, не нагрузка']});
+  /* Пробный подход: несколько лёгких повторов рабочего упражнения (~40% цели) — разогреть именно эти мышцы и проверить хват.
+     Это не на время: сделал → «Сделал», дальше отдых. */
+  const tryCues = n => [`Сделай ${n} медленно и чисто — как в рабочем подходе, только меньше`,
+    'Должно быть легко: останавливайся задолго до усталости', 'Зачем: разогреть мышцы и проверить хват перед рабочими подходами', 'Сделал — нажми «Сделал»'];
+  const tryItem = (id, ex, n) => ex.unit === 'sec'
+    ? {id, name:`Пробное удержание: ${exName(ex.variant)}`, note:`${n} с — легко`, sec:n, timed:true, demo:ex.variant, cues:[`Подержи ${n} с, это половина рабочего`, 'Должно быть легко', 'Таймер сам отсчитает']}
+    : {id, name:`Пробный подход: ${exName(ex.variant)}`, note:`${n} ${n === 1 ? 'повтор' : n < 5 ? 'повтора' : 'повторов'} — легко`, reps:n, sec:20, demo:ex.variant, cues:tryCues(`${n} ${n === 1 ? 'повтор' : n < 5 ? 'повтора' : 'повторов'}`)};
+  const restItem = (id, sec, name) => ({id, name, note:`${fmtS(sec)} — восстановись`, sec, timed:true, demo:'w:stand', cues:['Походи, потряси руками', 'Дыши спокойно', 'Таймер сам скажет, когда дальше']});
+  if (f && ses.type === 'test') {
+    items.push(tryItem('ramp', f, 2), restItem('rest1', 60, 'Отдых'), {...tryItem('ramp_b', f, 2), name:`Пробный подход ещё раз: ${exName(f.variant)}`}, restItem('rest', 90, 'Отдых перед тестом'));
+  } else if (f) {
+    const n = f.unit === 'sec' ? Math.max(5, Math.round(nextTarget(f) / 2)) : Math.max(1, Math.round(nextTarget(f) * 0.4));
+    items.push(tryItem('ramp', f, n));
     const dp = ses.exercises.find((e, i) => i > 0 && EXD(e.variant).equip.some(q => q.t === 'pbar'));
-    if (dp && dp.unit === 'reps') items.push({id:'ramp2', name:'Подводящий на брусьях', note:`${exName(dp.variant)}: ${Math.max(1, Math.round(nextTarget(dp) * 0.4))} повт. вполсилы`, sec:40, timed:true, demo:dp.variant, cues:['Вполсилы, полная амплитуда','Плечи вниз от ушей']});
+    if (dp && dp.unit === 'reps') items.push(tryItem('ramp2', dp, Math.max(1, Math.round(nextTarget(dp) * 0.4))));
+    items.push(restItem('rest', 60, 'Отдых перед первым подходом'));
   }
   const tips = [`Подобрано под: ${[...tags].map(x => W.tagNames[x]).join(', ')}.`];
   if (street && pc.ran) tips.push(`Пробежка ~${W.runMin} мин засчитана как общий разогрев.`);
   if (street && t < 5) tips.push('Разминайся в куртке, снимай её перед первым подходом.');
   if (street && t < 0) tips.push('В мороз суставная часть длиннее — не спеши.');
+  if (street && pc.wet) tips.push('Мокро: упражнения на коленях и лёжа убраны.');
   return {items, tips, min:Math.max(1, Math.round(sum(items.map(i => i.sec)) / 60)), done:{}, idx:0, run:null, left:null};
 }
 const estMain = ses => Math.round(sum(ses.exercises.map(e => plannedSetsOf(e) * (40 + (e.rest || 90)))) / 60);
@@ -1451,7 +1481,7 @@ function renderWarmup(){
   const list = `<details class="wlist"${it ? '' : ' open'}><summary>${ic('list')}Весь план · ${doneN} из ${n} · ~${w.min} мин</summary>
       ${w.items.map((x, i) => `<div class="wu ${w.done[x.id] ? 'on' : ''}${i === w.idx ? ' cur' : ''}" data-act="wjump" data-arg="${i}" role="button">
         <span class="box" data-act="wtog" data-arg="${x.id}" role="checkbox" aria-checked="${!!w.done[x.id]}">${ic('check')}</span>
-        <span class="txt">${esc(x.name)}<small>${esc(x.note)}</small></span><span class="dur">${fmtS(x.sec)}</span></div>`).join('')}
+        <span class="txt">${esc(x.name)}<small>${esc(x.note)}</small></span><span class="dur">${x.reps ? '×' + x.reps : fmtS(x.sec)}</span></div>`).join('')}
       ${w.tips.length ? `<div class="ban info">${w.tips.map(esc).join('<br>')}</div>` : ''}
       <button class="btn ghost" data-act="wskip">Пропустить разминку</button></details>`;
   if (!it) {
@@ -1478,6 +1508,7 @@ function renderWarmup(){
   workoutActs();
   const reset = i => { w.idx = clamp(+i, 0, n); w.run = null; w.left = null; save(); window.scrollTo(0, 0); renderWarmup(); };
   ACT.wplay = () => { const it = w.items[w.idx]; if (!it) return; unlockAudio();
+    if (it.reps) { if (w.run) { w.run = null; save(); warmUI(); } else warmAdvance(); return; }   // пробный подход: «Сделал»
     if (w.run && w.run.mode === 'go') { w.left = warmLeft(w, it); w.run = null; }                       // пауза
     else if (w.run && w.run.mode === 'prep') { w.run = {mode:'go', endsAt:Date.now() + it.sec * 1000}; } // начать сразу
     else { w.run = {mode:'go', endsAt:Date.now() + (w.left != null ? w.left : it.sec) * 1000}; w.left = null; } // старт / продолжить
@@ -1500,9 +1531,15 @@ function warmAdvance(){ // текущий пункт выполнен → сле
 }
 function warmUI(){
   const w = S.current && S.current.warm, it = w && w.items[w.idx]; if (!it) return;
+  const set = (sel, v, prop = 'textContent') => { const el = $(sel); if (el && el[prop] !== v) el[prop] = v; };
+  if (it.reps && !w.run) {                               // пункт на повторы — без таймера
+    set('#wtime', '×' + it.reps); set('#wstate', 'легко, без спешки');
+    set('#wplayb', `${ic('check')}Сделал`, 'innerHTML');
+    const ring = $('#wring'); if (ring) ring.style.strokeDashoffset = '0';
+    const t = $('.wtimer'); if (t) t.className = 'wtimer reps'; return;
+  }
   const L = warmLeft(w, it), mode = w.run ? w.run.mode : (w.left != null ? 'paused' : 'idle');
   const frac = mode === 'prep' ? L / WARM_PREP : L / it.sec;
-  const set = (sel, v, prop = 'textContent') => { const el = $(sel); if (el && el[prop] !== v) el[prop] = v; };
   set('#wtime', mode === 'prep' ? String(Math.ceil(L)) : fmtS(Math.ceil(L)));
   set('#wstate', {prep:'приготовься', go:'осталось', paused:'пауза', idle:'нажми старт'}[mode]);
   set('#wplayb', {prep:`${ic('play')}Начать сейчас`, go:`${ic('pause')}Пауза`, paused:`${ic('play')}Продолжить`, idle:`${ic('play')}Старт · ${fmtS(it.sec)}`}[mode], 'innerHTML');
@@ -1514,7 +1551,7 @@ function warmTick(){
   const w = cur.warm, it = w.items[w.idx]; if (!it || !w.run) return;
   const L = (w.run.endsAt - Date.now()) / 1000, sec = Math.ceil(L);
   if (L <= 0) {
-    if (w.run.mode === 'prep') { w.run = {mode:'go', endsAt:w.run.endsAt + it.sec * 1000}; blip(1320); buzz(150); save(); }
+    if (w.run.mode === 'prep') { w.run = it.reps ? null : {mode:'go', endsAt:w.run.endsAt + it.sec * 1000}; blip(1320); buzz(150); save(); }
     else { buzz([200, 100, 200]); beep(); warmAdvance(); return; }
   } else if (sec <= 3 && sec !== w._blip) { w._blip = sec; blip(880); }
   warmUI();
@@ -1614,6 +1651,7 @@ function workoutActs(){
     const lastOfAll = complete && cur().exIdx === s.exercises.length - 1;
     renderWorkoutDots(); renderWBody();
     if (!lastOfAll) startRest(e.rest || 90);
+    if (complete && !lastOfAll) nextExercise();     // отдых идёт, за ним уже следующее упражнение — без лишнего нажатия
   };
   ACT.undo = () => { const e = ex(); const s = e.sets.pop(); cur().val = s ? (s.reps ?? s.seconds) : nextTarget(e); cur().prompt = null;
     e.below = e.sets.some(x => (x.reps ?? x.seconds) < x.target); save(); renderWorkout(); };
