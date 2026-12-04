@@ -691,6 +691,43 @@ async function save(){
   const b = await DB.put(clone(S));
   saveOk = a || b;
   if (!saveOk) toast('⚠ Не удалось сохранить данные');
+  cloudSoon();
+}
+
+/* ---------- Копия в Google Drive ----------
+   Если включено, после сохранения (не во время тренировки) данные уходят в Google Apps Script Максима,
+   тот кладёт их файлом turnik.json в его Google Drive. Там их видит вкладка «Тело» в «Тарелке», и это заодно бэкап.
+   Ссылка и ключ хранятся отдельно от данных (CLOUD_KEY), в экспорт и отчёт не попадают. Включается ссылкой вида
+   https://seeffe.github.io/turnik/#cloud=<ссылка Apps Script>|<ключ> (открыть один раз на телефоне). */
+const CLOUD_KEY = 'turnik-cloud';
+const cloudCfg = () => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null'); } catch (e) { return null; } };
+const cloudSet = c => { try { c ? localStorage.setItem(CLOUD_KEY, JSON.stringify(c)) : localStorage.removeItem(CLOUD_KEY); } catch (e) {} };
+function cloudSoon(){
+  const c = cloudCfg(); if (!c || S.current) return;
+  clearTimeout(cloudSoon._t); cloudSoon._t = setTimeout(cloudPush, 4000);
+}
+function cloudSummary(){
+  return S.sessions.filter(s => s.type !== 'rest').map(s => ({date:s.date, title:sesTitle(s), type:s.type, status:s.status,
+    min:s.durationMin || 0, rpe:s.rpe || null, completion:s.completion ?? null,
+    ex:(s.exercises || []).filter(e => e.sets && e.sets.length).map(e => ({name:exName(e.sets[0].variant || e.variant), unit:e.unit || '', vals:e.sets.map(st => st.reps ?? st.seconds ?? 0)}))}));
+}
+async function cloudPush(manual){
+  const c = cloudCfg(); if (!c) return;
+  try {
+    const body = JSON.stringify({app:'turnik', generatedAt:new Date().toISOString(), maxes:S.maxes, sessions:cloudSummary(), state:S});
+    // no-cors: ответ скрипта прочитать нельзя, поэтому «отправлено» = запрос ушёл без ошибки сети
+    await fetch(c.url + (c.url.includes('?') ? '&' : '?') + 'kind=turnik&token=' + encodeURIComponent(c.token), {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'}, body});
+    c.lastAt = Date.now(); c.lastErr = ''; cloudSet(c);
+    if (manual) toast('Отправлено в Google Drive');
+  } catch (e) { c.lastErr = 'нет сети'; cloudSet(c); if (manual) toast('Не отправилось: нет сети'); }
+  if (route === 'settings') render();
+}
+function cloudFromHash(){
+  const m = location.hash.match(/^#cloud=([^|]+)\|(.+)$/); if (!m) return;
+  const url = decodeURIComponent(m[1]), token = decodeURIComponent(m[2]);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!/^https:\/\/script\.google\.com\//.test(url)) { toast('Неверная ссылка синхронизации'); return; }
+  cloudSet({url, token, lastAt:0, lastErr:''}); toast('Копия в Google Drive включена'); setTimeout(() => cloudPush(), 500);
 }
 async function load(){
   await DB.open();
@@ -2101,7 +2138,11 @@ function renderSettings(){
       <button class="btn" data-act="exportCsv">Экспорт истории (CSV)</button>
       <button class="btn" data-act="shareRep">Отчёт для нейросети (файл)</button>
       <button class="btn ghost" data-act="copyRep">Скопировать отчёт текстом</button>
-      <input type="file" id="impf" accept=".json,application/json" class="hide"></div>
+      <input type="file" id="impf" accept=".json,application/json" class="hide">
+      ${(() => { const c = cloudCfg(); return c
+        ? `<p class="mu" style="margin:8px 0 0">Копия в Google Drive: <span class="ac">включена</span>, отправлено: ${c.lastAt ? new Date(c.lastAt).toLocaleString('ru-RU', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : 'ещё нет'}${c.lastErr ? ' · ' + esc(c.lastErr) : ''}.</p>
+           <button class="btn" data-act="cloudNow">Отправить в Drive сейчас</button><button class="btn ghost" data-act="cloudOff">Выключить копию в Drive</button>`
+        : `<p class="mu" style="margin:8px 0 0">Копия в Google Drive выключена.</p>`; })()}</div>
     <h3>Профиль (для отчёта)</h3><div class="card">${profRow('age', 'Возраст', 'лет')}${profRow('height', 'Рост', 'см')}</div>
     <h3>Сигналы</h3>${tog('sound', 'Звук в конце отдыха')}${tog('vibration', 'Вибрация в конце отдыха')}
       <button class="btn ghost" data-act="testSig">Проверить сигнал</button>
@@ -2114,6 +2155,7 @@ function renderSettings(){
     <h3>Опасная зона</h3><button class="btn danger" data-act="reset">Сбросить все данные</button>
     <p class="mu" style="font-size:13px;margin-top:16px">Схема данных v${S.schemaVersion}. Работает офлайн; данные только на этом телефоне.</p>`;
   $('#impf').onchange = e => { const f = e.target.files[0]; if (f) importJson(f); e.target.value = ''; };
+  ACT.cloudNow = () => cloudPush(true); ACT.cloudOff = () => { cloudSet(null); toast('Копия в Drive выключена'); render(); };
   ACT.exportJson = exportJson; ACT.exportCsv = exportCsv; ACT.shareRep = shareReport; ACT.copyRep = copyReport;
   ACT.prof = a => { const [k, d] = a.split('|'); st.profile[k] = clamp(st.profile[k] + (+d), k === 'age' ? 10 : 120, k === 'age' ? 99 : 230); save(); renderSettings(); };
   ACT.importJson = () => $('#impf').click();
@@ -2144,6 +2186,7 @@ function renderSettings(){
   await load();
   if (S.current) { route = 'workout'; Wake.on(); startClock(); }
   render();
+  cloudFromHash(); window.addEventListener('hashchange', cloudFromHash);
 })();
 </script>
 </body>
