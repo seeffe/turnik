@@ -1,5 +1,5 @@
 ﻿// РћС„Р»Р°Р№РЅ-РєСЌС€: РїРѕСЃР»Рµ РїРµСЂРІРѕР№ Р·Р°РіСЂСѓР·РєРё РїСЂРёР»РѕР¶РµРЅРёРµ СЂР°Р±РѕС‚Р°РµС‚ Р±РµР· СЃРµС‚Рё.
-const CACHE = 'turnik-v9';
+const CACHE = 'turnik-v10';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

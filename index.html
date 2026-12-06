@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#101410">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="color-scheme" content="dark">
 <title>Турник</title>
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#0f1115;--s1:#171a21;--s2:#1f232c;--s3:#2c323e;--tx:#e8eaed;--mu:#a3abb9;--ac:#4ade80;--acd:rgba(74,222,128,.38);--acb:rgba(74,222,128,.13);--warn:#f5b84a;--bad:#f87171;--tabh:64px;--ff:system-ui,Roboto,"Segoe UI",sans-serif}
+:root{--bg:#101410;--s1:#171d17;--s2:#1e261e;--s3:#2a352a;--tx:#e4ebe0;--mu:#8d9a8a;--ac:#9bd56d;--acd:rgba(155,213,109,.38);--acb:rgba(155,213,109,.13);--warn:#e3b45c;--bad:#f07a6a;--tabh:64px;--ff:system-ui,Roboto,"Segoe UI",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 var(--ff)}
@@ -31,7 +31,7 @@ button,input,textarea{font-family:var(--ff)}
 .check{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 16px/1.3 var(--ff);text-align:left;margin-top:8px;cursor:pointer}
 .check .box{width:28px;height:28px;border-radius:8px;border:2px solid var(--mu);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:transparent}
 .check.on{border-color:var(--ac)}
-.check.on .box{background:var(--ac);border-color:var(--ac);color:#08170d}
+.check.on .box{background:var(--ac);border-color:var(--ac);color:#0f1a08}
 .check .box .ic{width:18px;height:18px;stroke-width:3.5}
 .check small{display:block;color:var(--mu);font-size:13px}
 .temp{display:grid;grid-template-columns:56px 56px 1fr 56px 56px;gap:8px;align-items:center;margin-top:10px}
@@ -42,7 +42,7 @@ button,input,textarea{font-family:var(--ff)}
 .wu{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;border-radius:14px;border:1px solid var(--s3);background:var(--s1);color:var(--tx);text-align:left;margin-bottom:8px;font:inherit;cursor:pointer}
 .wu .box{width:30px;height:30px;border-radius:50%;border:2px solid var(--mu);flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:transparent}
 .wu.on{opacity:.6}
-.wu.on .box{background:var(--ac);border-color:var(--ac);color:#08170d}
+.wu.on .box{background:var(--ac);border-color:var(--ac);color:#0f1a08}
 .wu .box .ic{width:18px;height:18px;stroke-width:3.5}
 .wu .txt{flex:1;min-width:0}
 .wu .txt small{display:block;color:var(--mu);font-size:14px;line-height:1.3}
@@ -79,9 +79,9 @@ ol.cues li{margin:5px 0}
 .wlist{margin:0 0 8px}
 .wlist summary .ic{width:20px;height:20px;margin-right:8px}
 .wfin{text-align:center;padding:28px 16px}
-.wfin-ic{width:72px;height:72px;border-radius:50%;background:var(--ac);color:#08170d;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.wfin-ic{width:72px;height:72px;border-radius:50%;background:var(--ac);color:#0f1a08;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
 .wfin-ic .ic{width:40px;height:40px;stroke-width:3}
-.adjrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2b5a3b}
+.adjrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2f4d27}
 .adjrow span{flex:1;min-width:0}
 .adjrow .chip{min-height:40px;padding:6px 12px}
 .adj .btn{margin-top:8px}
@@ -109,14 +109,14 @@ p{margin:6px 0}
 .col{display:flex;flex-direction:column;gap:10px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;width:100%;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 17px/1.2 var(--ff);padding:8px 16px;cursor:pointer;text-align:center}
 .btn:active{transform:scale(.98)}
-.btn.pri{background:var(--ac);color:#08170d;border:0;font-size:19px;font-weight:700}
+.btn.pri{background:var(--ac);color:#0f1a08;border:0;font-size:19px;font-weight:700}
 .btn.ghost{background:transparent}
-.btn.danger{color:var(--bad);border-color:#5a2a2a}
+.btn.danger{color:var(--bad);border-color:#5a2c26}
 .btn[disabled]{opacity:.45}
-#bar{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(15,17,21,0),var(--bg) 28%);z-index:20}
+#bar{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(16,20,16,0),var(--bg) 28%);z-index:20}
 body.tabs #bar{bottom:var(--tabh);padding-bottom:10px}
 #bar:empty{display:none}
-#tabs{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#12151b;border-top:1px solid var(--s3);display:none;z-index:21}
+#tabs{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#131813;border-top:1px solid var(--s3);display:none;z-index:21}
 body.tabs #tabs{display:flex}
 #tabs button{flex:1;background:none;border:0;color:var(--mu);font:500 12px var(--ff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:0 2px}
 #tabs button.on{color:var(--ac)}
@@ -134,9 +134,9 @@ body.tabs #tabs{display:flex}
 .stepper .sv small{display:block;font-size:13px;font-weight:500;color:var(--mu)}
 .stepper.big .sv{font-size:56px;line-height:1}
 .stepper.big .sb{min-height:80px;font-size:40px}
-.ban{border-radius:14px;padding:12px 14px;margin:0 0 12px;background:#2a2416;border:1px solid #4d3f1d}
-.ban.info{background:var(--acb);border-color:#2b5a3b}
-.ban.bad{background:#2a1717;border-color:#5a2a2a;color:var(--tx)}
+.ban{border-radius:14px;padding:12px 14px;margin:0 0 12px;background:#2a2414;border:1px solid #5a4a26}
+.ban.info{background:var(--acb);border-color:#2f4d27}
+.ban.bad{background:#2c1714;border-color:#5a2c26;color:var(--tx)}
 .ban.bad b{color:var(--bad)}
 .ban .btn{margin-top:10px}
 .ban b{display:block;margin-bottom:2px}
@@ -165,11 +165,11 @@ body.tabs #tabs{display:flex}
 .setc{min-width:52px;padding:8px 10px;border-radius:12px;background:var(--s2);text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .setc small{display:block;font-size:11px;color:var(--mu);font-weight:500}
 .setc.ok{background:var(--acb);color:var(--ac)}
-.setc.low{background:#2a2416;color:var(--warn)}
+.setc.low{background:#2a2414;color:var(--warn)}
 .setc.next{outline:2px solid var(--tx)}
 .toggle{min-height:56px;width:100%;border-radius:14px;border:1px dashed var(--s3);background:transparent;color:var(--mu);font:600 16px var(--ff);margin-top:10px}
-.toggle.on{border-style:solid;border-color:var(--warn);color:var(--warn);background:#2a2416}
-.player .figw{background:#0b0d11;border-radius:14px;border:1px solid var(--s3)}
+.toggle.on{border-style:solid;border-color:var(--warn);color:var(--warn);background:#2a2414}
+.player .figw{background:#0c100c;border-radius:14px;border:1px solid var(--s3)}
 .player svg.fig{display:block;width:100%;height:auto;max-height:240px}
 .pctl{display:grid;grid-template-columns:1fr auto auto 1fr;gap:8px;margin-top:8px}
 .pctl button{min-height:56px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 15px var(--ff);padding:0 12px}
@@ -188,7 +188,7 @@ ul.tips{margin:4px 0;padding-left:20px}ul.tips li{margin:4px 0}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;display:none;align-items:flex-end;justify-content:center}
 #modal.show{display:flex}
 #modal .mbox{background:var(--s1);border:1px solid var(--s3);border-radius:20px 20px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));width:100%;max-width:480px}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#2c323e;color:var(--tx);padding:12px 18px;border-radius:14px;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;background:#2a352a;color:var(--tx);padding:12px 18px;border-radius:14px;z-index:70;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
 #toast.show{opacity:1}
 input[type=date],input[type=text],textarea{width:100%;min-height:56px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:16px var(--ff);padding:12px}
 textarea{min-height:96px;resize:vertical}
@@ -1010,28 +1010,28 @@ const Y = y => 255 - y;
 function equipSVG(ex, layer){ // layer: 'back' — за фигурой, 'front' — перекладина/кольцо поверх кистей
   return (ex.equip || []).map(q => {
     if (layer === 'front') {
-      if (q.t === 'bar') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="4.5" fill="#8b93a3" stroke="#0b0d11" stroke-width="1.5"/>`;
-      if (q.t === 'ring') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="6.5" fill="none" stroke="#8b93a3" stroke-width="3"/>`;
+      if (q.t === 'bar') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="4.5" fill="#8a9688" stroke="#0c100c" stroke-width="1.5"/>`;
+      if (q.t === 'ring') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="6.5" fill="none" stroke="#8a9688" stroke-width="3"/>`;
       return '';
     }
-    if (q.t === 'bar') { const px = q.x + 75; return `<path d="M${q.x} ${Y(q.y)} H${px} V${Y(0)}" fill="none" stroke="#2c323e" stroke-width="4"/>`; }
-    if (q.t === 'pbar') return `<line x1="${q.x1+6}" y1="${Y(0)}" x2="${q.x1+6}" y2="${Y(q.y)}" stroke="#2c323e" stroke-width="5"/><line x1="${q.x2-6}" y1="${Y(0)}" x2="${q.x2-6}" y2="${Y(q.y)}" stroke="#2c323e" stroke-width="5"/><rect x="${q.x1}" y="${Y(q.y)-2}" width="${q.x2-q.x1}" height="6" rx="3" fill="#8b93a3"/>`;
-    if (q.t === 'ring') return `<line x1="${q.x}" y1="${Y(q.top)}" x2="${q.x}" y2="${Y(q.y+6)}" stroke="#6b7385" stroke-width="2"/>`;
-    if (q.t === 'bench') return `<rect x="${q.x}" y="${Y(q.h)}" width="${q.w}" height="${q.h}" rx="3" fill="#2c323e" stroke="#4a5262"/>`;
+    if (q.t === 'bar') { const px = q.x + 75; return `<path d="M${q.x} ${Y(q.y)} H${px} V${Y(0)}" fill="none" stroke="#2a352a" stroke-width="4"/>`; }
+    if (q.t === 'pbar') return `<line x1="${q.x1+6}" y1="${Y(0)}" x2="${q.x1+6}" y2="${Y(q.y)}" stroke="#2a352a" stroke-width="5"/><line x1="${q.x2-6}" y1="${Y(0)}" x2="${q.x2-6}" y2="${Y(q.y)}" stroke="#2a352a" stroke-width="5"/><rect x="${q.x1}" y="${Y(q.y)-2}" width="${q.x2-q.x1}" height="6" rx="3" fill="#8a9688"/>`;
+    if (q.t === 'ring') return `<line x1="${q.x}" y1="${Y(q.top)}" x2="${q.x}" y2="${Y(q.y+6)}" stroke="#687566" stroke-width="2"/>`;
+    if (q.t === 'bench') return `<rect x="${q.x}" y="${Y(q.h)}" width="${q.w}" height="${q.h}" rx="3" fill="#2a352a" stroke="#475447"/>`;
     return '';
   }).join('');
 }
 function figureSVG(ex){
   const seg = (k, w, c) => `<line data-s="${k}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-  const far = '#5c6577', near = '#e6e9ef';
+  const far = '#5a6658', near = '#e4ebe0';
   return `<svg class="fig" viewBox="0 0 260 260" role="img" aria-label="${esc(ex.name)}">
     ${equipSVG(ex, 'back')}
-    <line x1="0" y1="${Y(0)}" x2="260" y2="${Y(0)}" stroke="#3a4150" stroke-width="2"/>
-    ${ex.band ? `<line data-s="band" stroke="#4ade80" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>` : ''}
+    <line x1="0" y1="${Y(0)}" x2="260" y2="${Y(0)}" stroke="#384538" stroke-width="2"/>
+    ${ex.band ? `<line data-s="band" stroke="#9bd56d" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>` : ''}
     ${seg('armF0',7,far)}${seg('armF1',6,far)}${seg('legF0',9,far)}${seg('legF1',8,far)}${seg('legF2',6,far)}
     ${seg('torso',12,near)}${seg('neckl',6,near)}<circle data-s="head" r="11" fill="${near}"/>
     ${seg('legN0',9,near)}${seg('legN1',8,near)}${seg('legN2',6,near)}${seg('armN0',7,near)}${seg('armN1',6,near)}
-    <g data-s="jts" fill="#0f1115" stroke="#4ade80" stroke-width="2"></g>
+    <g data-s="jts" fill="#101410" stroke="#9bd56d" stroke-width="2"></g>
     ${equipSVG(ex, 'front')}
   </svg>`;
 }
@@ -1125,8 +1125,8 @@ window.validatePoses = validatePoses;
 /* Карта мышц */
 function muscleMap(m){
   const p = new Set(m.p || []), s = new Set(m.s || []);
-  const c = k => p.has(k) ? 'fill="#4ade80"' : s.has(k) ? 'fill="#4ade80" fill-opacity=".35"' : 'fill="#343b48"';
-  const base = `<g fill="#232833"><circle cx="45" cy="14" r="10"/><rect x="40" y="22" width="10" height="8"/><path d="M26 30 h38 l4 30 -6 34 h-34 l-6 -34z"/>
+  const c = k => p.has(k) ? 'fill="#9bd56d"' : s.has(k) ? 'fill="#9bd56d" fill-opacity=".35"' : 'fill="#334033"';
+  const base = `<g fill="#222b22"><circle cx="45" cy="14" r="10"/><rect x="40" y="22" width="10" height="8"/><path d="M26 30 h38 l4 30 -6 34 h-34 l-6 -34z"/>
     <rect x="12" y="34" width="12" height="62" rx="6"/><rect x="66" y="34" width="12" height="62" rx="6"/><rect x="29" y="92" width="15" height="84" rx="7"/><rect x="46" y="92" width="15" height="84" rx="7"/></g>`;
   const front = `<svg viewBox="0 0 90 180">${base}
     <ellipse cx="36" cy="44" rx="9" ry="6.5" ${c('chest')}/><ellipse cx="54" cy="44" rx="9" ry="6.5" ${c('chest')}/>
@@ -1145,7 +1145,7 @@ function muscleMap(m){
     <ellipse cx="36.5" cy="124" rx="6" ry="14" ${c('hams')}/><ellipse cx="53.5" cy="124" rx="6" ry="14" ${c('hams')}/>
     <ellipse cx="36.5" cy="153" rx="5" ry="12" ${c('calves')}/><ellipse cx="53.5" cy="153" rx="5" ry="12" ${c('calves')}/></svg>`;
   return `<div class="mmap"><figure>${front}спереди</figure><figure>${back}сзади</figure></div>
-    <div class="legend"><span><i style="background:#4ade80"></i>основные</span><span><i style="background:rgba(74,222,128,.35)"></i>вспомогательные</span></div>`;
+    <div class="legend"><span><i style="background:#9bd56d"></i>основные</span><span><i style="background:rgba(155,213,109,.35)"></i>вспомогательные</span></div>`;
 }
 function techBlock(id, block = 9){
   const ex = EXD(id);
@@ -1253,11 +1253,11 @@ function endRest(alarm){
 /* =====================================================================
    ГРАФИКИ (свой SVG)
    ===================================================================== */
-const COLORS = ['#4ade80', '#60a5fa', '#f5b84a'];
+const COLORS = ['#9bd56d', '#74a9e0', '#e3b45c'];
 function niceMax(v){ if (v <= 40) return Math.max(4, Math.ceil(v / 4) * 4); const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p * 2) / 2 * p; }
 function axisY(W, P, H, min, max, fmt = v => v){
   let g = ''; for (let i = 0; i <= 4; i++) { const v = min + (max - min) * i / 4, y = H - P.b - (H - P.t - P.b) * i / 4;
-    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#262b35"/><text x="${P.l - 4}" y="${y + 4}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text>`; }
+    g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#253025"/><text x="${P.l - 4}" y="${y + 4}" text-anchor="end">${fmt(Math.round(v * 10) / 10)}</text>`; }
   return g;
 }
 function lineChart(series){
@@ -1278,7 +1278,7 @@ function barChart(labels, values, unit = ''){
   const ymax = niceMax(Math.max(...values, 1)), n = labels.length, bw = (W - P.l - P.r) / n;
   let g = axisY(W, P, H, 0, ymax);
   values.forEach((v, i) => { const h = v / ymax * (H - P.t - P.b), x = P.l + i * bw + bw * 0.18;
-    g += `<rect x="${x}" y="${H - P.b - h}" width="${bw * 0.64}" height="${h}" rx="3" fill="#4ade80" fill-opacity="${i === n - 1 ? 1 : 0.6}"/>`;
+    g += `<rect x="${x}" y="${H - P.b - h}" width="${bw * 0.64}" height="${h}" rx="3" fill="#9bd56d" fill-opacity="${i === n - 1 ? 1 : 0.6}"/>`;
     if (v) g += `<text x="${x + bw * 0.32}" y="${H - P.b - h - 3}" text-anchor="middle">${v}</text>`;
     g += `<text x="${x + bw * 0.32}" y="${H - 8}" text-anchor="middle">${labels[i]}</text>`; });
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
@@ -1286,8 +1286,8 @@ function barChart(labels, values, unit = ''){
 function scatter(pts, xlab, xr){
   const W = 180, H = 150, P = {l:28, r:6, t:8, b:28};
   const X = x => P.l + (x - xr[0]) / (xr[1] - xr[0]) * (W - P.l - P.r), Yc = y => H - P.b - y * (H - P.t - P.b);
-  let g = ''; [0, 50, 100].forEach(v => { const y = Yc(v / 100); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#262b35"/><text x="${P.l - 3}" y="${y + 4}" text-anchor="end">${v}%</text>`; });
-  g += pts.map(p => `<circle cx="${X(clamp(p[0], xr[0], xr[1]))}" cy="${Yc(p[1])}" r="4.5" fill="#4ade80" fill-opacity=".7"/>`).join('');
+  let g = ''; [0, 50, 100].forEach(v => { const y = Yc(v / 100); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#253025"/><text x="${P.l - 3}" y="${y + 4}" text-anchor="end">${v}%</text>`; });
+  g += pts.map(p => `<circle cx="${X(clamp(p[0], xr[0], xr[1]))}" cy="${Yc(p[1])}" r="4.5" fill="#9bd56d" fill-opacity=".7"/>`).join('');
   g += `<text x="${P.l}" y="${H - 14}">${xr[0]}</text><text x="${W - P.r}" y="${H - 14}" text-anchor="end">${xr[1]}</text><text x="${(W + P.l) / 2}" y="${H - 2}" text-anchor="middle">${xlab}</text>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
@@ -2024,8 +2024,8 @@ function renderProgress(){
   const mNow = muscleSets(weeks[7]), mPrev = muscleSets(weeks[6]);
   const mMax = Math.max(4, ...Object.values(mNow), ...Object.values(mPrev));
   const mus = Object.entries(CONFIG.muscles).map(([k, n]) => `<div style="display:grid;grid-template-columns:120px 1fr 36px;gap:8px;align-items:center;margin:6px 0;font-size:14px">
-      <span>${n}</span><div style="position:relative;height:14px;background:var(--s2);border-radius:7px"><i style="position:absolute;left:0;top:0;bottom:0;width:${mNow[k] / mMax * 100}%;background:#4ade80;border-radius:7px"></i>
-      <i style="position:absolute;top:-3px;bottom:-3px;left:${mPrev[k] / mMax * 100}%;width:2px;background:#a3abb9"></i></div><span style="text-align:right">${fmt1(mNow[k]).replace(',0', '')}</span></div>`).join('');
+      <span>${n}</span><div style="position:relative;height:14px;background:var(--s2);border-radius:7px"><i style="position:absolute;left:0;top:0;bottom:0;width:${mNow[k] / mMax * 100}%;background:#9bd56d;border-radius:7px"></i>
+      <i style="position:absolute;top:-3px;bottom:-3px;left:${mPrev[k] / mMax * 100}%;width:2px;background:#8d9a8a"></i></div><span style="text-align:right">${fmt1(mNow[k]).replace(',0', '')}</span></div>`).join('');
   // 4. вес
   const bw = bodyChart();
   // 5. сон/крепатура vs выполнение
@@ -2062,12 +2062,12 @@ function bodyChart(){
   const vals = data.map(b => b.kg), y0 = Math.floor(Math.min(lo, ...vals) - 0.5), y1 = Math.ceil(Math.max(hi, ...vals) + 0.5) + ((Math.ceil(Math.max(hi, ...vals) + 0.5) - y0) % 2);
   const X = x => P.l + (x - x0) / (x1 - x0) * (W - P.l - P.r), Yc = y => H - P.b - (y - y0) / (y1 - y0) * (H - P.t - P.b);
   let g = axisY(W, P, H, y0, y1, v => fmt1(v));
-  g += `<rect x="${P.l}" width="${W - P.l - P.r}" y="${Yc(hi)}" height="${Yc(lo) - Yc(hi)}" fill="#4ade80" fill-opacity=".1" stroke="#4ade80" stroke-opacity=".35" stroke-dasharray="4 4"/>`;
+  g += `<rect x="${P.l}" width="${W - P.l - P.r}" y="${Yc(hi)}" height="${Yc(lo) - Yc(hi)}" fill="#9bd56d" fill-opacity=".1" stroke="#9bd56d" stroke-opacity=".35" stroke-dasharray="4 4"/>`;
   const avg = data.map(b => { const t = parseYmd(b.date).getTime(); const win = data.filter(o => { const ot = parseYmd(o.date).getTime(); return ot <= t && ot > t - 7 * 864e5; }); return [t, sum(win.map(o => o.kg)) / win.length]; });
-  g += `<polyline fill="none" stroke="#60a5fa" stroke-width="2.5" points="${avg.map(p => X(p[0]) + ',' + Yc(p[1])).join(' ')}"/>`;
-  g += data.map(b => `<circle cx="${X(parseYmd(b.date).getTime())}" cy="${Yc(b.kg)}" r="3.5" fill="#e8eaed"/>`).join('');
+  g += `<polyline fill="none" stroke="#74a9e0" stroke-width="2.5" points="${avg.map(p => X(p[0]) + ',' + Yc(p[1])).join(' ')}"/>`;
+  g += data.map(b => `<circle cx="${X(parseYmd(b.date).getTime())}" cy="${Yc(b.kg)}" r="3.5" fill="#e4ebe0"/>`).join('');
   g += `<text x="${P.l}" y="${H - 6}">${fmtDate(ymd(x0))}</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end">${fmtDate(ymd(x1))}</text>`;
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="legend"><span><i style="background:#e8eaed"></i>замеры</span><span><i style="background:#60a5fa"></i>среднее за 7 дней</span><span><i style="background:rgba(74,222,128,.3)"></i>коридор ${fmt1(lo)}–${fmt1(hi)}</span></div>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg><div class="legend"><span><i style="background:#e4ebe0"></i>замеры</span><span><i style="background:#74a9e0"></i>среднее за 7 дней</span><span><i style="background:rgba(155,213,109,.3)"></i>коридор ${fmt1(lo)}–${fmt1(hi)}</span></div>`;
 }
 function heatmap(){
   const by = {}; S.sessions.forEach(s => { const r = s.status === 'done' ? 3 : s.status === 'partial' ? 2 : 1; by[s.date] = Math.max(by[s.date] || 0, r); });
@@ -2075,12 +2075,12 @@ function heatmap(){
   let g = ''; const today = ymd();
   for (let wI = 0; wI < weeks; wI++) for (let d = 0; d < 7; d++) {
     const dt = new Date(start); dt.setDate(start.getDate() + wI * 7 + d); const k = ymd(dt); if (k > today) continue;
-    const v = by[k] || 0; const fill = v === 3 ? '#4ade80' : v === 2 ? 'rgba(74,222,128,.45)' : v === 1 ? '#5c6577' : '#1f232c';
+    const v = by[k] || 0; const fill = v === 3 ? '#9bd56d' : v === 2 ? 'rgba(155,213,109,.45)' : v === 1 ? '#5a6658' : '#1e261e';
     g += `<rect x="${24 + wI * (cell + gap)}" y="${d * (cell + gap)}" width="${cell}" height="${cell}" rx="3" fill="${fill}"><title>${k}</title></rect>`;
   }
   ['Пн','','Ср','','Пт','','Вс'].forEach((l, i) => { if (l) g += `<text x="0" y="${i * (cell + gap) + 13}">${l}</text>`; });
   return `<svg class="chart" viewBox="0 0 ${24 + weeks * (cell + gap)} ${7 * (cell + gap)}">${g}</svg>
-    <div class="legend"><span><i style="background:#4ade80"></i>выполнена</span><span><i style="background:rgba(74,222,128,.45)"></i>частично</span><span><i style="background:#5c6577"></i>отдых</span></div>`;
+    <div class="legend"><span><i style="background:#9bd56d"></i>выполнена</span><span><i style="background:rgba(155,213,109,.45)"></i>частично</span><span><i style="background:#5a6658"></i>отдых</span></div>`;
 }
 
 /* ---------- Библиотека ---------- */
