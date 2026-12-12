@@ -136,6 +136,8 @@ body.tabs #tabs{display:flex}
 .stepper.big .sb{min-height:80px;font-size:40px}
 .ban{border-radius:14px;padding:12px 14px;margin:0 0 12px;background:#2a2414;border:1px solid #5a4a26}
 .ban.info{background:var(--acb);border-color:#2f4d27}
+.tnext{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--s1);border:1px solid var(--s3);color:var(--mu)}
+.tnext b{color:var(--tx)}
 .ban.bad{background:#2c1714;border-color:#5a2c26;color:var(--tx)}
 .ban.bad b{color:var(--bad)}
 .ban .btn{margin-top:10px}
@@ -630,6 +632,7 @@ const IC = {
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 
+const plural = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400); }
 
 function ask(title, text, buttons){ // buttons: [{label, value, cls}]
@@ -767,10 +770,11 @@ function cycle(){
   let li = -1; ss.forEach((s,i) => { if (s.type === 'test') li = i; });
   const n = ss.slice(li+1).filter(s => s.type !== 'test').length;
   const deload = testsN >= 2 ? CONFIG.deload.sessionsAfterTest : 0;
-  if (n < deload) return {next:'train', block:testsN-1, week:4, deload:true, idx:n+2, tplBlock};
+  const left = deload + 3 * CONFIG.perWeek - n;   // тренировок до планового теста (тест — после 3 «недель» по perWeek)
+  if (n < deload) return {next:'train', block:testsN-1, week:4, deload:true, idx:n+2, tplBlock, left};
   const k = n - deload, week = Math.floor(k / CONFIG.perWeek) + 1;
   if (week >= 4) return {next:'test', block:testsN, week:4, tplBlock};
-  return {next:'train', block:testsN, week, idx:k % CONFIG.perWeek + 1, tplBlock};
+  return {next:'train', block:testsN, week, idx:k % CONFIG.perWeek + 1, tplBlock, left};
 }
 function nextPlan(){
   const c = counted().filter(s => s.plan === 'A' || s.plan === 'B');
@@ -847,6 +851,20 @@ function testExercises(){
   return CONFIG.test.map((t, i) => ({ id:'t'+i, base:t.base, variant:t.base, dosing:'test', from:t.key, unit:'reps', perSide:false,
     plannedSets:1, target:S.maxes[t.key] || t.start, rest:S.settings.rest.test, sets:[], replaced:[], below:false, skipped:false, done:false }));
 }
+/* Условия теста. Перчатки — на улице в мороз (≤ 0°) или на мокрых снарядах: обычно −1–2 повтора, это не регресс. */
+const gloves = pc => !!pc && pc.place !== 'home' && pc.place != null && (pc.temp <= 0 || !!pc.wet);
+const condText = pc => !pc || pc.place == null ? 'условия не записаны'
+  : pc.place === 'home' ? 'дома' : `${pc.temp > 0 ? '+' : pc.temp < 0 ? '−' : ''}${Math.abs(pc.temp)}°, ${pc.wet ? 'мокро' : 'сухо'}, ${gloves(pc) ? 'в перчатках' : 'без перчаток'}`;
+function lastTestSes(){ const t = counted().filter(s => s.type === 'test'); return t[t.length - 1] || null; }
+function testCondNotes(pc){
+  const out = [], lt = lastTestSes(), g = gloves(pc);
+  if (g) out.push('В перчатках обычно выходит на 1–2 повтора меньше. Если результат ниже прошлого на 1–2 — максимум не снизится.');
+  if (lt && lt.precheck && lt.precheck.place != null) {
+    const p = lt.precheck, diff = gloves(p) !== g || Math.abs((p.temp || 0) - pc.temp) >= 10;
+    out.push(`Прошлый тест ${fmtDate(lt.date)}: ${condText(p)}.${diff ? ' Сегодня условия другие — сравнивать честнее в похожих.' : ' Условия похожие — сравнение честное.'}`);
+  }
+  return out;
+}
 function decide(pc, c){
   const P = CONFIG.precheck, notes = [];
   const last = lastCounted(), street = pc.place !== 'home';
@@ -863,7 +881,7 @@ function decide(pc, c){
     if (!street) return {kind:'home', notes:[...notes, 'Дома нет перекладины — тест переносим, сегодня домашняя версия.']};
     if (pc.sleepH < P.sleepMini) notes.push('Сон < 6 ч — результат теста может быть ниже реального.');
     if (pc.doms >= P.domsReduce) notes.push('Крепатура 4–6 — тест может быть занижен.');
-    return {kind:'test', notes};
+    return {kind:'test', notes:[...notes, ...testCondNotes(pc)]};
   }
   let kind = 'train';
   if (!street) { kind = 'home'; notes.push('Дома: отжимания, выпады, приседания, лодочка.'); }
@@ -1394,12 +1412,25 @@ function renderHome(){
   app.innerHTML = `<h1>Турник</h1>
     <div class="card"><div class="mu">Следующая</div><div class="big">${esc(title)}</div><p class="mu">${esc(sub)}</p>
       <ul class="list">${pv.map(e => `<li><span>${esc(exName(e.variant))}</span><span class="mu" style="text-align:right">${esc(targetText(e))}</span></li>`).join('')}</ul></div>
+    ${c.initial ? '' : c.next === 'test'
+      ? (c.early ? `<div class="tnext"><span>Тест назначен досрочно. По плану был бы позже.</span><button class="chip" data-act="testCancel">Отменить</button></div>` : '')
+      : `<div class="tnext"><span>Тест максимумов — через <b>${c.left}</b> ${plural(c.left, 'тренировку', 'тренировки', 'тренировок')}</span><button class="chip" data-act="testNow">Тест сейчас</button></div>`}
     ${remindersHTML()}
     <div class="stats"><div class="stat"><b>${streak}</b><span>нед. подряд без пропусков (≥${CONFIG.streakMinPerWeek} трен.)</span></div>
       <div class="stat"><b>${S.maxes.maxPullup || '—'}</b><span>максимум подтягиваний</span></div></div>
     ${last ? `<p class="mu" style="margin-top:12px">Последняя: ${esc(sesTitle(last))}, ${fmtDate(last.date)} — ${last.status === 'done' ? 'выполнена' : 'частично'}</p>` : ''}`;
   setBar(`<button class="btn pri" data-act="start">Начать</button>`);
   ACT.start = () => go('precheck');
+  ACT.testNow = async () => {
+    const ok = await ask('Тест сейчас?', `Следующая тренировка станет тестом максимумов: та же разминка и 2 пробных подхода перед тестом. По плану он через ${c.left} ${plural(c.left, 'тренировку', 'тренировки', 'тренировок')}.<br><br>После теста начнётся новый блок, цели пересчитаются от новых максимумов.<br><br>Сравнивать честнее в похожих условиях${(() => { const p = (lastTestSes() || {}).precheck; return p && p.place != null ? `, прошлый тест: ${esc(condText(p))}` : ''; })()}. В перчатках −1–2 повтора максимум не снизят.`,
+      [{label:'Да, следующая — тест', value:true, cls:'pri'}, {label:'Отмена', value:false, cls:'ghost'}]);
+    if (!ok) return;
+    S.flags.forceTest = true; S.flags.log.push({date:ymd(), text:'Тест максимумов назначен вручную'}); save(); toast('Следующая тренировка — тест'); render();
+  };
+  ACT.testCancel = () => {
+    S.flags.forceTest = false; S.flags.changes = S.flags.changes.filter(x => !(x.undo && x.undo.t === 'test'));
+    S.flags.log.push({date:ymd(), text:'Досрочный тест отменён'}); save(); toast('Тест — по плану'); render();
+  };
 }
 function sesTitle(s){ return ({test:'Тест', mini:'Мини ' + (s.plan || ''), home:'Домашняя', rest:'Отдых'})[s.type] || ('Тренировка ' + s.type); }
 
@@ -1730,12 +1761,16 @@ function finishSession(){
   ses.status = ses.exercises.every(e => e.done) ? 'done' : 'partial';
   if (ses.type !== 'test') ses.completion = Math.round(completion(ses) * 100);
   if (ses.type === 'test') {
-    const before = {...S.maxes}, after = {...S.maxes};
-    ses.exercises.forEach(e => { if (e.sets.length) after[e.from] = Math.max(...e.sets.map(s => s.reps || 0)); });
-    S.tests.push({date:ses.date, ...after});
+    const before = {...S.maxes}, after = {...S.maxes}, kept = {}, g = gloves(ses.precheck);
+    ses.exercises.forEach(e => { if (!e.sets.length) return;
+      const v = Math.max(...e.sets.map(s => s.reps || 0)), b = before[e.from] || 0;
+      if (g && v < b && b - v <= 2) kept[e.from] = v;   // перчатки: −1–2 — норма, максимум не снижаем
+      else after[e.from] = v; });
+    S.tests.push({date:ses.date, ...after, ...(ses.precheck && ses.precheck.place != null ? {temp:ses.precheck.temp, gloves:g} : {})});
+    if (Object.keys(kept).length) ses.testResult = {kept};
     S.maxes = after; S.flags.forceTest = false;
     S.flags.recalc = S.flags.recalc.filter(r => !r.key);
-    ses.testResult = {before, after};
+    ses.testResult = {...(ses.testResult || {}), before, after};
   } else {
     ses.exercises.forEach(e => {        // верх диапазона во всех подходах (fixed — повторы, hold — секунды)
       if (!['fixed', 'hold'].includes(e.dosing) || !e.range || !e.done || e.replaced.length) return;
@@ -1832,6 +1867,8 @@ function renderSummary(){
     const {before:b, after:a} = ses.testResult, tb = targetsFor(b), ta = targetsFor(a);
     tr = `<div class="card"><h2>Было → стало</h2><table class="cmp"><tr><th>Максимум</th><th>Было</th><th>Стало</th></tr>
       ${Object.keys(MAXL).map(k => `<tr><td>${MAXL[k]}</td><td>${b[k] || 0}</td><td class="${a[k] > b[k] ? 'ac' : a[k] < b[k] ? 'warn' : ''}"><b>${a[k] || 0}</b></td></tr>`).join('')}</table>
+      ${ses.precheck && ses.precheck.place != null ? `<p class="mu" style="font-size:14px">Условия: ${esc(condText(ses.precheck))}.</p>` : ''}
+      ${ses.testResult.kept ? `<p class="mu" style="font-size:14px">В перчатках вышло ${Object.keys(ses.testResult.kept).map(k => `${MAXL[k].toLowerCase()} ${ses.testResult.kept[k]}`).join(', ')} — это −1–2 от прошлого, норма для перчаток. Максимум не снижен.</p>` : ''}
       <h3>Новые цели</h3><table class="cmp"><tr><th></th><th>Было</th><th>Стало</th></tr>${ta.map((r, i) => `<tr><td>${r[0]}</td><td>${tb[i][1]}</td><td><b>${r[1]}</b></td></tr>`).join('')}</table></div>`;
   }
   const exs = ses.exercises.map(e => {
@@ -2038,7 +2075,9 @@ function renderProgress(){
       <li>Не выполнил 2 тренировки подряд — максимум −1 или более лёгкий вариант. Мороз и перчатки оба раза — не снижает.</li>
       <li>Дважды подряд «легко» и всё выполнено — следующая тренировка будет тестом, цели вырастут по нему.</li>
       <li>«Предел» — следующая тренировка на 1 подход легче.</li>
-      <li>Каждый 4-й неделе — тест максимумов. Любое изменение видно на главной, его можно вернуть.</li></ul></details></div>
+      <li>Тест максимумов — по плану после каждых ${3 * CONFIG.perWeek} тренировок (3 недели по ${CONFIG.perWeek}; после тестов, начиная со второго, сначала ${CONFIG.deload.sessionsAfterTest} разгрузочные). Сколько осталось — на главной, там же «Тест сейчас».</li>
+      <li>Тест в перчатках (мороз или мокро): если вышло на 1–2 меньше прошлого, максимум не снижается.</li>
+      <li>Любое изменение видно на главной, его можно вернуть.</li></ul></details></div>
     <div class="card"><h2>Статистика</h2>${statsHTML()}
       <div class="col" style="margin-top:12px"><button class="btn pri" data-act="shareRep">Отчёт для нейросети</button><button class="btn" data-act="copyRep">Скопировать отчёт текстом</button></div></div>
     <div class="card"><h2>Максимумы по тестам</h2>${maxChart}</div>
