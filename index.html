@@ -26,6 +26,18 @@ button,input,textarea{font-family:var(--ff)}
 .seg.s5{display:grid;grid-template-columns:repeat(6,1fr)}
 .seg.s5 button{grid-column:span 2}
 .seg.s5 button:nth-child(n+4){grid-column:span 3}
+.eff{width:100%;-webkit-appearance:none;appearance:none;height:36px;background:transparent;margin:6px 0 2px;touch-action:pan-y}
+.eff::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--ac) var(--p),var(--s3) var(--p))}
+.eff::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ac);border:4px solid var(--s1);margin-top:-11px;box-shadow:0 0 0 1px var(--ac)}
+.eff::-moz-range-track{height:8px;border-radius:4px;background:var(--s3)}
+.eff::-moz-range-progress{height:8px;border-radius:4px;background:var(--ac)}
+.eff::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ac);border:4px solid var(--s1)}
+.rpeq.need .eff::-webkit-slider-runnable-track{background:var(--s3)}
+.rpeq.need .eff::-webkit-slider-thumb{background:var(--mu);box-shadow:none}
+.effv{display:flex;align-items:baseline;gap:10px}
+.effv b{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;min-width:3.2ch}
+.effv span{color:var(--mu);font-size:15px}
+.effs{display:flex;justify-content:space-between;color:var(--mu);font-size:12px}
 .seg button small{display:block;font-size:12px;font-weight:500;color:var(--mu);margin-top:2px}
 .seg button.on small{color:inherit;opacity:.8}
 .check{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:500 16px/1.3 var(--ff);text-align:left;margin-top:8px;cursor:pointer}
@@ -221,7 +233,7 @@ textarea{min-height:96px;resize:vertical}
    КОНФИГ ПРОГРАММЫ — правь здесь
    ===================================================================== */
 const CONFIG = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   perWeek: 3,                                   // тренировок в «неделе» блока
   setsLadder: {1:2, 2:3, 3:3, 4:2},             // подходы для pct60 / fixed / hold
   week3RepBonus: 1,                             // +1 повтор к формуле на нед.3
@@ -691,7 +703,11 @@ function migrate(s){
     v = 1;
   }
   if (v < 2) { v = 2; }   // v2: разминка, место/температура в проверке, pc-настройки (поля добавляются ниже)
-  // будущие миграции: if (v < 3) { ...; v = 3; }
+  if (v < 3) {             // v3: оценка тяжести 1–5 → проценты 0–100 (1→20, 2→40, 3→60, 4→80, 5→100), поле effort вместо rpe
+    [...(s.sessions || []), s.current].forEach(x => { if (!x) return; if (x.rpe != null && x.effort == null) x.effort = Math.max(0, Math.min(100, Math.round(x.rpe * 20))); delete x.rpe; });
+    v = 3;
+  }
+  // будущие миграции: if (v < 4) { ...; v = 4; }
   s.settings = Object.assign({}, f.settings, s.settings);
   s.settings.rest = Object.assign({}, f.settings.rest, s.settings.rest);
   s.settings.variantOverrides = s.settings.variantOverrides || {};
@@ -726,7 +742,7 @@ function cloudSoon(){
 }
 function cloudSummary(){
   return S.sessions.filter(s => s.type !== 'rest').map(s => ({date:s.date, title:sesTitle(s), type:s.type, status:s.status,
-    min:s.durationMin || 0, rpe:s.rpe || null, completion:s.completion ?? null,
+    min:s.durationMin || 0, effort:s.effort ?? null, rpe:s.effort != null ? effBand(s.effort) : null, completion:s.completion ?? null,
     ex:(s.exercises || []).filter(e => e.sets && e.sets.length).map(e => ({name:exName(e.sets[0].variant || e.variant), unit:e.unit || '', vals:e.sets.map(st => st.reps ?? st.seconds ?? 0)}))}));
 }
 async function cloudPush(manual){
@@ -1786,19 +1802,22 @@ function finishSession(){
 
 
 /* ---------- Автокоррекция плана ----------
-   Решения принимаются сами после каждой тренировки (когда пользователь уходит с экрана «Итог»), с учётом оценки тяжести (RPE 1–5).
+   Решения принимаются сами после каждой тренировки (когда пользователь уходит с экрана «Итог»), с учётом оценки тяжести в процентах (0 — совсем легко, 100 — предел).
+   Полосы: до 25% «легко», 30–45% «норм», 50–65% «тяжело», 70–85% «очень», 90–100% «предел» (effBand()).
    Каждое изменение видно на главной с кнопкой «Вернуть». Правила:
    1. Усложнение: верх диапазона во всех подходах 2 тренировки подряд → следующий вариант упражнения (CONFIG.progressions).
-      Если тренировка была «очень» или «предел» (4–5) — ждём ещё одну.
+      Если тяжесть больше 65% («очень» или «предел») — ждём ещё одну.
    2. Не выполнено 2 тренировки подряд → максимум −1 (или более лёгкий вариант). Если оба раза мороз на улице (≤ 0°, перчатки) — не снижаем.
-   3. Две тренировки подряд «легко» (1) и план 100% → следующая — тест максимумов (цели вырастут по результату).
-   4. «Предел» (5) → следующая тренировка облегчённая: на 1 подход меньше. */
-const RPE_DEFAULT = 3;
+   3. Две тренировки подряд «легко» (до 25%) и план 100% → следующая — тест максимумов (цели вырастут по результату).
+   4. «Предел» (больше 85%) → следующая тренировка облегчённая: на 1 подход меньше. */
+const EFF_DEFAULT = 60;                 // нет оценки — считаем «тяжело», как раньше 3 из 5
+const effBand = p => p <= 25 ? 1 : p <= 45 ? 2 : p <= 65 ? 3 : p <= 85 ? 4 : 5;
+const effLabel = p => RPE[effBand(p) - 1];
 function autoAdjust(ses){
   if (!ses || ses.adj !== false) return;
   ses.adj = true;
   if (ses.type === 'test' || ses.type === 'rest' || !ses.exercises.length) { save(); return; }
-  const rpe = ses.rpe || RPE_DEFAULT, blk = ses.tplBlock || 1;
+  const eff = ses.effort ?? EFF_DEFAULT, rpe = effBand(eff), blk = ses.tplBlock || 1;
   const prior = counted().filter(x => x !== ses);
   const prevOf = pred => { for (let k = prior.length - 1; k >= 0; k--) { const pe = (prior[k].exercises || []).find(pred); if (pe) return {s:prior[k], e:pe}; } return null; };
   const cold = x => x.precheck && x.precheck.place !== 'home' && x.precheck.temp <= 0;
@@ -1826,7 +1845,7 @@ function autoAdjust(ses){
     }
   });
   const pv = prior[prior.length - 1];                    // 3. легко 2 раза подряд
-  if (rpe === 1 && ses.completion >= 100 && pv && pv.type !== 'test' && pv.rpe === 1 && pv.completion >= 100 && !S.flags.forceTest && cycle().next !== 'test') {
+  if (rpe === 1 && ses.completion >= 100 && pv && pv.type !== 'test' && pv.effort != null && effBand(pv.effort) === 1 && pv.completion >= 100 && !S.flags.forceTest && cycle().next !== 'test') {
     S.flags.forceTest = true;
     add('Две тренировки подряд «легко» и план выполнен полностью — следующая будет тестом максимумов, по нему вырастут цели.', {t:'test'});
   }
@@ -1848,7 +1867,7 @@ function undoAdjust(id){
 }
 
 /* ---------- Итог ---------- */
-const RPE = ['легко', 'норм', 'тяжело', 'очень', 'предел'];
+const RPE = ['легко', 'норм', 'тяжело', 'очень', 'предел'];   // подписи полос тяжести, см. effBand()
 const MAXL = {maxPullup:'Подтягивания', maxDip:'Брусья', maxPushup:'Отжимания', maxRow:'Австралийские'};
 function targetsFor(m){
   const ps = Math.max(CONFIG.total.perSetMin, Math.floor(m.maxPullup / 2));
@@ -1880,7 +1899,10 @@ function renderSummary(){
     <div class="stats"><div class="stat"><b>${ses.durationSec ? fmtDur(ses.durationSec) : ses.durationMin + ' мин'}</b><span>${ses.warmup && ses.warmup.sec != null ? `всего · разминка ${fmtDur(ses.warmup.sec)}` : 'длительность'}</span></div><div class="stat"><b>${reps}</b><span>сумма повторов</span></div>
       <div class="stat"><b>${sets}</b><span>подходов</span></div><div class="stat"><b>${ses.type === 'test' ? '—' : (ses.completion ?? 0) + '%'}</b><span>выполнение плана</span></div></div>
     ${ses.underRecovered ? '<div class="ban bad" style="margin-top:12px"><b>Недовосстановление</b>Два упражнения подряд не выполнены. Больше сна и отдыха перед следующей.</div>' : ''}
-    ${ses.exercises.length && ses.type !== 'test' ? `<div class="q rpeq${ses.rpe ? '' : ' need'}" style="margin-top:12px"><div class="q-h"><b>Как далась тренировка?</b><span>от этого зависит следующая</span></div><div class="seg" style="--n:5">${RPE.map((l, i) => `<button class="${ses.rpe === i + 1 ? 'on' : ''}" data-act="rpe" data-arg="${i + 1}">${i + 1}<small>${l}</small></button>`).join('')}</div></div>` : ''}
+    ${ses.exercises.length && ses.type !== 'test' ? `<div class="q rpeq${ses.effort != null ? '' : ' need'}" style="margin-top:12px"><div class="q-h"><b>Как далась тренировка?</b><span>от этого зависит следующая</span></div>
+      <div class="effv"><b id="effN">${ses.effort != null ? ses.effort + '%' : '—'}</b><span id="effL">${ses.effort != null ? effLabel(ses.effort) : 'сдвинь ползунок'}</span></div>
+      <input type="range" class="eff" id="eff" min="0" max="100" step="5" value="${ses.effort ?? 50}" style="--p:${ses.effort ?? 50}%" aria-label="Тяжесть тренировки, процентов">
+      <div class="effs"><span>0% · легко</span><span>100% · предел</span></div></div>` : ''}
     ${ses.warmup ? `<p class="mu" style="margin-top:12px">Разминка: ${ses.warmup.skipped ? 'пропущена' : `${ses.warmup.done} из ${ses.warmup.total} пунктов`}</p>` : ''}
     ${tr}<div class="card" style="margin-top:12px"><ul class="list">${exs}</ul><p class="mu" style="font-size:13px">* — с помощью</p></div>
     ${remindersHTML().replace(/<div class="ban info"><b>Взвесься[\s\S]*?<\/div>/, '')}
@@ -1889,7 +1911,12 @@ function renderSummary(){
   homeActs();
   setBar(`<button class="btn pri" data-act="saveNote">Сохранить</button>`);
   ACT.saveNote = () => { ses.notes = $('#note').value.slice(0, 2000); save(); go('home'); };
-  ACT.rpe = v => { ses.notes = $('#note').value.slice(0, 2000); ses.rpe = +v; save(); const y = scrollY; renderSummary(); scrollTo(0, y); };
+  const r = $('#eff');
+  if (r) {
+    const show = () => { const v = +r.value; r.style.setProperty('--p', v + '%'); $('#effN').textContent = v + '%'; $('#effL').textContent = effLabel(v); $('.rpeq').classList.remove('need'); };
+    r.oninput = show;
+    r.onchange = () => { show(); ses.notes = $('#note').value.slice(0, 2000); ses.effort = +r.value; save(); };
+  }
 }
 
 /* ---------- Статистика ---------- */
@@ -1936,7 +1963,7 @@ function calcStats(){
     timeSec:sum(durs), avgDur:avg(durs), avgWarm:avg(wu), avgMain:avg(mains), warmN:wu.length,
     reps:reps(all), sets:sets(all), reps4:reps(l4), sets4:sets(l4),
     comp:comp(train), comp4:comp(l4.filter(s => s.type !== 'test')), rest:median(all.flatMap(restGaps)),
-    rpe:avg(all.filter(s => s.rpe).map(s => s.rpe)), underRec:all.filter(s => s.underRecovered).length,
+    eff:avg(all.filter(s => s.effort != null).map(s => s.effort)), underRec:all.filter(s => s.underRecovered).length,
     streak:streakWeeks(), first, lastT, firstDate, ex,
     bwLast:bw.length ? bw[bw.length - 1] : null, bwFirst:bw[0] || null, bw7:bw7.length ? avg(bw7.map(b => b.kg)) : null
   };
@@ -1963,7 +1990,7 @@ function statsHTML(){
     ${kv('Повторов / подходов всего', `${st.reps} / ${st.sets}`)}
     ${kv('Повторов за 4 недели', st.reps4)}
     ${kv('Выполнение плана (4 нед / всё)', `${pct(st.comp4)} / ${pct(st.comp)}`)}
-    ${kv('Средняя тяжесть (1–5)', st.rpe == null ? '—' : fmt1(st.rpe))}
+    ${kv('Средняя тяжесть', st.eff == null ? '—' : Math.round(st.eff) + '%')}
     ${kv('Подтягивания: максимум', gain('maxPullup'))}${kv('Брусья: максимум', gain('maxDip'))}${kv('Отжимания: максимум', gain('maxPushup'))}${kv('Австралийские: максимум', gain('maxRow'))}
     <h3>По упражнениям</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Упражнение</th><th>Трен.</th><th>Всего</th><th>Лучший</th><th>Ср./подх.</th></tr>${exRows}</table></div>
     <p class="mu" style="font-size:13px">«Лучший» — с учётом тестов. «Ср./подх.» и стрелка — только рабочие подходы: среднее последних 3 тренировок против первых 3.</p>`;
@@ -1997,7 +2024,7 @@ function buildReport(){
   L.push(`- Пропущено по самочувствию (дни отдыха): ${st.skipped}; недель подряд с ≥${CONFIG.streakMinPerWeek} тренировками: ${st.streak}.`);
   L.push(`- Время: всего ${dOrDash(st.timeSec)}; средняя тренировка ${dOrDash(st.avgDur)}; разминка ${st.warmN ? dOrDash(st.avgWarm) : '—'}; основная часть ${dOrDash(st.avgMain)}; типичный интервал между подходами ${dOrDash(st.rest)}.`);
   L.push(`- Объём: ${st.reps} повторов, ${st.sets} подходов всего; за 4 недели ${st.reps4} повторов.`);
-  L.push(`- Выполнение плана: ${pct(st.comp4)} за 4 недели, ${pct(st.comp)} за всё время. Средняя тяжесть по ощущениям (1 — легко, 5 — предел): ${st.rpe == null ? 'нет данных' : fmt1(st.rpe)}. Тренировок с «недовосстановлением»: ${st.underRec}.`);
+  L.push(`- Выполнение плана: ${pct(st.comp4)} за 4 недели, ${pct(st.comp)} за всё время. Средняя тяжесть по ощущениям (0% — легко, 100% — предел): ${st.eff == null ? 'нет данных' : Math.round(st.eff) + '%'}. Тренировок с «недовосстановлением»: ${st.underRec}.`);
   L.push('', '## По упражнениям');
   L.push('| Упражнение | Тренировок | Подходов | Всего | Лучший подход | Средний подход | Тренд | Цель выполнена | С помощью |', '|---|---|---|---|---|---|---|---|---|');
   st.ex.forEach(o => L.push(`| ${exName(o.v)} | ${o.sessions} | ${o.sets} | ${o.vol}${o.unit === 'sec' ? ' с' : ''} | ${o.best} (${o.bestDate}) | ${o.avgSet == null ? '—' : fmt1(o.avgSet)} | ${o.trend == null ? '—' : (o.trend > 0 ? '+' : '') + Math.round(o.trend * 100) + '%'} | ${o.hitPct == null ? '—' : o.hitPct + '% подходов'} | ${o.assisted} |`));
@@ -2012,7 +2039,7 @@ function buildReport(){
       pc.ran && pc.place === 'street' && 'бежал до площадки', pc.wet && 'мокрые снаряды'].filter(Boolean).join(', ');
     if (s.type === 'rest') { L.push(`### ${s.date} — день отдыха вместо тренировки`, `Условия: ${cond}`, ''); return; }
     L.push(`### ${s.date} — ${sesTitle(s)}${s.type !== 'test' ? ` (блок ${s.block}, неделя ${s.week}${s.deload ? ', разгрузка' : ''})` : ''}`);
-    L.push(`- Статус: ${s.status === 'done' ? 'выполнена' : 'частично'}${s.completion != null ? `, план ${s.completion}%` : ''}; время ${s.durationSec ? fmtDur(s.durationSec) : (s.durationMin || 0) + ' мин'}${s.warmup ? `, разминка ${s.warmup.skipped ? 'пропущена' : `${s.warmup.done}/${s.warmup.total} пунктов${s.warmup.sec != null ? ', ' + fmtDur(s.warmup.sec) : ''}`}` : ''}${s.rpe ? `; тяжесть ${s.rpe}/5 (${RPE[s.rpe - 1]})` : ''}${s.underRecovered ? '; недовосстановление' : ''}.`);
+    L.push(`- Статус: ${s.status === 'done' ? 'выполнена' : 'частично'}${s.completion != null ? `, план ${s.completion}%` : ''}; время ${s.durationSec ? fmtDur(s.durationSec) : (s.durationMin || 0) + ' мин'}${s.warmup ? `, разминка ${s.warmup.skipped ? 'пропущена' : `${s.warmup.done}/${s.warmup.total} пунктов${s.warmup.sec != null ? ', ' + fmtDur(s.warmup.sec) : ''}`}` : ''}${s.effort != null ? `; тяжесть ${s.effort}% (${effLabel(s.effort)})` : ''}${s.underRecovered ? '; недовосстановление' : ''}.`);
     if (cond) L.push(`- Условия: ${cond}.`);
     const gaps = restGaps(s); if (gaps.length) L.push(`- Интервал между подходами: медиана ${fmtDur(median(gaps))}.`);
     s.exercises.forEach(e => {
@@ -2071,10 +2098,10 @@ function renderProgress(){
   app.innerHTML = `<h1>Прогресс</h1>
     <div class="card"><details style="margin:0"><summary>Как приложение само меняет нагрузку</summary><ul class="tips">
       <li>Повторы растут сами: следующая цель — не меньше, чем ты сделал в прошлый раз.</li>
-      <li>Верх диапазона во всех подходах 2 тренировки подряд — упражнение усложняется. Если тренировка была «очень» или «предел», ждёт ещё одну.</li>
+      <li>Верх диапазона во всех подходах 2 тренировки подряд — упражнение усложняется. Если тяжесть была больше 65% («очень» или «предел»), ждёт ещё одну.</li>
       <li>Не выполнил 2 тренировки подряд — максимум −1 или более лёгкий вариант. Мороз и перчатки оба раза — не снижает.</li>
-      <li>Дважды подряд «легко» и всё выполнено — следующая тренировка будет тестом, цели вырастут по нему.</li>
-      <li>«Предел» — следующая тренировка на 1 подход легче.</li>
+      <li>Дважды подряд «легко» (до 25%) и всё выполнено — следующая тренировка будет тестом, цели вырастут по нему.</li>
+      <li>«Предел» (больше 85%) — следующая тренировка на 1 подход легче.</li>
       <li>Тест максимумов — по плану после каждых ${3 * CONFIG.perWeek} тренировок (3 недели по ${CONFIG.perWeek}; после тестов, начиная со второго, сначала ${CONFIG.deload.sessionsAfterTest} разгрузочные). Сколько осталось — на главной, там же «Тест сейчас».</li>
       <li>Тест в перчатках (мороз или мокро): если вышло на 1–2 меньше прошлого, максимум не снижается.</li>
       <li>Любое изменение видно на главной, его можно вернуть.</li></ul></details></div>
@@ -2087,7 +2114,7 @@ function renderProgress(){
     <div class="card"><h2>Вес тела</h2>${bw}</div>
     <div class="card"><h2>Сон и крепатура против выполнения</h2>${pts.length ? `<div class="row" style="gap:6px">${scatter(pts.map(s => [s.precheck.sleepH, s.completion / 100]), 'сон, ч', [4, 10])}${scatter(pts.map(s => [s.precheck.doms, s.completion / 100]), 'крепатура', [0, 10])}</div>` : '<p class="mu">Появится после тренировок.</p>'}</div>
     <div class="card"><h2>Календарь</h2>${heatmap()}</div>
-    <div class="card"><h2>История</h2>${S.sessions.filter(s => s.type !== 'rest').slice(-15).reverse().map(s => `<button class="lib-item" data-act="hist" data-arg="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(sesTitle(s))}<br><span class="mu" style="font-size:14px">${fmtDate(s.date)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : s.durationMin ? ' · ' + s.durationMin + ' мин' : ''}${s.rpe ? ' · тяжесть ' + s.rpe + '/5' : ''}</span></span><span class="${s.status === 'done' ? 'ac' : 'warn'}">${s.status === 'done' ? '✓' : s.type === 'test' ? '≈' : (s.completion ?? 0) + '%'}</span></button>`).join('') || '<p class="mu">Пока пусто.</p>'}</div>`;
+    <div class="card"><h2>История</h2>${S.sessions.filter(s => s.type !== 'rest').slice(-15).reverse().map(s => `<button class="lib-item" data-act="hist" data-arg="${s.id}" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${esc(sesTitle(s))}<br><span class="mu" style="font-size:14px">${fmtDate(s.date)}${s.durationSec ? ' · ' + fmtDur(s.durationSec) : s.durationMin ? ' · ' + s.durationMin + ' мин' : ''}${s.effort != null ? ' · тяжесть ' + s.effort + '%' : ''}</span></span><span class="${s.status === 'done' ? 'ac' : 'warn'}">${s.status === 'done' ? '✓' : s.type === 'test' ? '≈' : (s.completion ?? 0) + '%'}</span></button>`).join('') || '<p class="mu">Пока пусто.</p>'}</div>`;
   ACT.pex = v => { progEx = v; renderProgress(); };
   ACT.hist = id => go('summary', id);
   ACT.shareRep = shareReport; ACT.copyRep = copyReport;
@@ -2180,11 +2207,11 @@ function exportJson(){
 }
 function exportCsv(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','place','temp_c','ran','duration_min','duration_sec','warmup_sec','rpe','notes']];
+  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','place','temp_c','ran','duration_min','duration_sec','warmup_sec','effort_pct','notes']];
   S.sessions.forEach(s => {
     const pc = s.precheck || {};
-    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.rpe ?? '', s.notes]);
-    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.rpe ?? '', s.notes])));
+    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.effort ?? '', s.notes]);
+    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.effort ?? '', s.notes])));
   });
   download(`turnik-history-${ymd()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   S.settings.lastExport = Date.now(); save(); toast('CSV готов');
