@@ -233,7 +233,7 @@ textarea{min-height:96px;resize:vertical}
    КОНФИГ ПРОГРАММЫ — правь здесь
    ===================================================================== */
 const CONFIG = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   perWeek: 3,                                   // тренировок в «неделе» блока
   setsLadder: {1:2, 2:3, 3:3, 4:2},             // подходы для pct60 / fixed / hold
   week3RepBonus: 1,                             // +1 повтор к формуле на нед.3
@@ -250,12 +250,20 @@ const CONFIG = {
   weighEveryDays: 2,                            // ≈ 3 раза в неделю
   precheck: {domsReduce:4, domsRest:7, sleepMini:6},
 
+  /* Тест максимумов: порядок постоянный — иначе результаты разных тестов нечестно сравнивать.
+     Первые четыре задают нагрузку в тренировках. extra — контрольные замеры (ноги, пресс): нагрузку не меняют,
+     нужны для полной картины и графиков. ramp — подводящий подход прямо в тесте (доля прошлого максимума), перед
+     новым движением; перед подтягиваниями подводящие уже есть в разминке. perSide — по подходу на каждую ногу,
+     в зачёт идёт слабая. noGloves — перчатки не мешают (хвата нет), скидка −1–2 за перчатки не действует. */
   test: [
-    {base:'pullup',  key:'maxPullup', start:5},
-    {base:'dip',     key:'maxDip',    start:5},
-    {base:'pushup',  key:'maxPushup', start:15},
-    {base:'aus_row', key:'maxRow',    start:10}
+    {base:'pullup',     key:'maxPullup',    start:5},
+    {base:'dip',        key:'maxDip',       start:5,  ramp:0.3},
+    {base:'pushup',     key:'maxPushup',    start:15},
+    {base:'aus_row',    key:'maxRow',       start:10},
+    {base:'bulgarian',  key:'maxBulgarian', start:10, ramp:0.3, perSide:true, sideRest:90, noGloves:true, extra:true},
+    {base:'knee_raise', key:'maxKneeRaise', start:10, extra:true}
   ],
+  testRamp: {min:2, restAfter:60, restBefore:120},   // подводящий: минимум 2 повтора; отдых после него 60 с, перед ним 120 с вместо 180
 
   blocks: {
     1: {
@@ -685,7 +693,7 @@ function freshState(){
     settings: { sound:true, vibration:true, rest:{...CONFIG.rest}, hasBand:false, corridor:[...CONFIG.bodyCorridor],
       animCollapsed:false, animSpeed:1, lastExport:null, exportSnoozeUntil:0, variantOverrides:{},
       pc:{place:'street', temp:10, ran:true}, profile:{age:20, height:183} },
-    maxes: {maxPullup:0, maxDip:0, maxPushup:0, maxRow:0},
+    maxes: {maxPullup:0, maxDip:0, maxPushup:0, maxRow:0, maxBulgarian:0, maxKneeRaise:0},
     tests: [], sessions: [], bodyweight: [], current: null,
     flags: {forceTest:false, recalc:[], progress:[], changes:[], easyNext:false, log:[]} };
 }
@@ -707,7 +715,11 @@ function migrate(s){
     [...(s.sessions || []), s.current].forEach(x => { if (!x) return; if (x.rpe != null && x.effort == null) x.effort = Math.max(0, Math.min(100, Math.round(x.rpe * 20))); delete x.rpe; });
     v = 3;
   }
-  // будущие миграции: if (v < 4) { ...; v = 4; }
+  if (v < 4) {             // v4: тест максимумов + ноги (болгарские, на слабую ногу) и пресс (подъём коленей в висе)
+    s.maxes = Object.assign({}, f.maxes, s.maxes || {});
+    v = 4;
+  }
+  // будущие миграции: if (v < 5) { ...; v = 5; }
   s.settings = Object.assign({}, f.settings, s.settings);
   s.settings.rest = Object.assign({}, f.settings.rest, s.settings.rest);
   s.settings.variantOverrides = s.settings.variantOverrides || {};
@@ -800,6 +812,7 @@ function nextPlan(){
 function prevMin(variant){
   const c = counted();
   for (let i = c.length-1; i >= 0; i--) {
+    if (c[i].type === 'test') continue;   // подход «до отказа» в тесте — не рабочая цель (иначе после теста ноги/пресс прыгнут к верху диапазона)
     const e = (c[i].exercises || []).find(x => x.variant === variant && x.sets.length);
     if (e) { const vals = e.sets.filter(s => s.variant === variant).map(s => s.reps ?? s.seconds); return vals.length ? Math.min(...vals) : null; }
   }
@@ -854,6 +867,9 @@ function planExercises(o){
     let variant = S.settings.variantOverrides[s.base];
     if (!variant || !variantOk(variant, o.tplBlock)) variant = s.base;
     if (o.week === 3 && !o.deload && s.week3 && variant === s.base) variant = s.week3;
+    // Вариант сменился (усложнение/замена навсегда) — диапазон берём у нового упражнения, а не у слота:
+    // иначе «Приседания 15–15» → «Болгарские 15 на ногу». Своего диапазона нет — остаётся слотовый.
+    if (variant !== s.base && s.dosing === 'fixed' && EXD(variant).def && EXD(variant).unit === EXD(s.base).unit && !(s.week3 && variant === s.week3)) s = {...s, reps:null, sec:null};
     const wet = o.pc && o.pc.wet && o.pc.place !== 'home' && o.kind !== 'home';
     if (wet && CONFIG.wetSwap[variant]) { const to = CONFIG.wetSwap[variant].find(id => variantOk(id, o.tplBlock)); if (to) { s = {...s, sec:null, reps:null, swappedFrom:s.swappedFrom || variant}; variant = to; } }
     const d = dose(s, variant, o);
@@ -864,9 +880,16 @@ function planExercises(o){
   });
 }
 function testExercises(){
-  return CONFIG.test.map((t, i) => ({ id:'t'+i, base:t.base, variant:t.base, dosing:'test', from:t.key, unit:'reps', perSide:false,
-    plannedSets:1, target:S.maxes[t.key] || t.start, rest:S.settings.rest.test, sets:[], replaced:[], below:false, skipped:false, done:false }));
+  return CONFIG.test.map((t, i) => { const tgt = S.maxes[t.key] || t.start;
+    return { id:'t'+i, base:t.base, variant:t.base, dosing:'test', from:t.key, unit:'reps', perSide:!!t.perSide,
+      plannedSets:t.perSide ? 2 : 1, target:tgt, first:!S.maxes[t.key], rest:S.settings.rest.test, sideRest:t.sideRest || null, extra:!!t.extra, noGloves:!!t.noGloves,
+      ramp:t.ramp ? Math.max(CONFIG.testRamp.min, Math.round(tgt * t.ramp)) : null, rampDone:false,
+      sets:[], replaced:[], below:false, skipped:false, done:false }; });
 }
+/* Значение теста по упражнению: по ногам — слабая нога (меньшее из двух), иначе лучший подход. */
+const testVal = e => { const v = e.sets.map(s => s.reps || 0); return v.length ? (e.perSide ? Math.min(...v) : Math.max(...v)) : null; };
+const sideName = i => i === 0 ? 'левая' : 'правая';
+const testPlanText = () => CONFIG.test.map(t => exName(t.base) + (t.perSide ? ' (каждая нога)' : '')).join(' → ');
 /* Условия теста. Перчатки — на улице в мороз (≤ 0°) или на мокрых снарядах: обычно −1–2 повтора, это не регресс. */
 const gloves = pc => !!pc && pc.place !== 'home' && pc.place != null && (pc.temp <= 0 || !!pc.wet);
 const condText = pc => !pc || pc.place == null ? 'условия не записаны'
@@ -951,13 +974,15 @@ function buildWarmup(pc, ses){
     items.push(restItem('rest', 60, 'Отдых перед первым подходом'));
   }
   const tips = [`Подобрано под: ${[...tags].map(x => W.tagNames[x]).join(', ')}.`];
+  if (ses.type === 'test') tips.push('Перед брусьями и болгарскими выпадами будет свой подводящий подход прямо в тесте — к ним мышцы успевают остыть.');
   if (street && pc.ran) tips.push(`Пробежка ~${W.runMin} мин засчитана как общий разогрев.`);
   if (street && t < 5) tips.push('Разминайся в куртке, снимай её перед первым подходом.');
   if (street && t < 0) tips.push('В мороз суставная часть длиннее — не спеши.');
   if (street && pc.wet) tips.push('Мокро: упражнения на коленях и лёжа убраны.');
   return {items, tips, min:Math.max(1, Math.round(sum(items.map(i => i.sec)) / 60)), done:{}, idx:0, run:null, left:null};
 }
-const estMain = ses => Math.round(sum(ses.exercises.map(e => plannedSetsOf(e) * (40 + (e.rest || 90)))) / 60);
+const estMain = ses => Math.round(sum(ses.exercises.map(e => { const n = plannedSetsOf(e), r = e.rest || 90;
+  return n * 40 + (n - 1) * (e.sideRest || r) + r + (e.ramp ? 40 + CONFIG.testRamp.restAfter - (r - Math.min(r, CONFIG.testRamp.restBefore)) : 0); })) / 60);
 function newSession(kind, pc, c){
   const plan = nextPlan();
   const ses = { id:'s'+uid(), date:ymd(), startedAt:Date.now(),
@@ -990,7 +1015,7 @@ function completion(ses){
   });
   return parts.length ? sum(parts) / parts.length : 0;
 }
-function maxKeyFor(ex){ return ex.from || (CONFIG.test.find(t => t.base === ex.base) || {}).key || null; }
+function maxKeyFor(ex){ return ex.from || (CONFIG.test.find(t => t.base === ex.base && !t.extra) || {}).key || null; }   // контрольные замеры нагрузку не задают
 
 /* =====================================================================
    СКЕЛЕТ: кинематика (IK/FK), отрисовка, плеер
@@ -1253,7 +1278,8 @@ function showRest(){
   const cur = S.current, ov = $('#ov'); if (!cur || !cur.restEndsAt) return;
   const ses = cur.session, ex = ses.exercises[cur.exIdx];
   const nextEx = isComplete(ex) ? ses.exercises[cur.exIdx + 1] : ex;
-  const nextLbl = nextEx ? (nextEx === ex ? `Подход ${ex.sets.length + 1} · ${exName(ex.variant)}` : `Далее: ${exName(nextEx.variant)}`) : 'Завершение';
+  const nextLbl = !nextEx ? 'Завершение' : nextEx !== ex ? `Далее: ${exName(nextEx.variant)}${nextEx.ramp && !nextEx.rampDone ? ' · сначала подводящий' : ''}`
+    : ex.dosing === 'test' ? `${ex.perSide ? (ex.sets.length ? 'Правая нога' : 'Левая нога') : 'На максимум'} · ${exName(ex.variant)}` : `Подход ${ex.sets.length + 1} · ${exName(ex.variant)}`;
   ov.innerHTML = `<div class="mu" style="text-align:center;font-size:18px;margin-top:20px">Отдых · тренировка идёт <b data-clock style="color:var(--tx)">${fmtDur((Date.now() - ses.startedAt) / 1000)}</b></div>
     <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px">
       <div class="rest-t" id="restT">0:00</div>
@@ -1438,7 +1464,7 @@ function renderHome(){
   setBar(`<button class="btn pri" data-act="start">Начать</button>`);
   ACT.start = () => go('precheck');
   ACT.testNow = async () => {
-    const ok = await ask('Тест сейчас?', `Следующая тренировка станет тестом максимумов: та же разминка и 2 пробных подхода перед тестом. По плану он через ${c.left} ${plural(c.left, 'тренировку', 'тренировки', 'тренировок')}.<br><br>После теста начнётся новый блок, цели пересчитаются от новых максимумов.<br><br>Сравнивать честнее в похожих условиях${(() => { const p = (lastTestSes() || {}).precheck; return p && p.place != null ? `, прошлый тест: ${esc(condText(p))}` : ''; })()}. В перчатках −1–2 повтора максимум не снизят.`,
+    const ok = await ask('Тест сейчас?', `Следующая тренировка станет тестом максимумов: ${esc(testPlanText())}. Разминка, пробные подходы перед подтягиваниями, свои подводящие перед брусьями и выпадами. По плану он через ${c.left} ${plural(c.left, 'тренировку', 'тренировки', 'тренировок')}.<br><br>После теста начнётся новый блок, цели пересчитаются от новых максимумов.<br><br>Сравнивать честнее в похожих условиях${(() => { const p = (lastTestSes() || {}).precheck; return p && p.place != null ? `, прошлый тест: ${esc(condText(p))}` : ''; })()}. В перчатках −1–2 повтора максимум не снизят.`,
       [{label:'Да, следующая — тест', value:true, cls:'pri'}, {label:'Отмена', value:false, cls:'ghost'}]);
     if (!ok) return;
     S.flags.forceTest = true; S.flags.log.push({date:ymd(), text:'Тест максимумов назначен вручную'}); save(); toast('Следующая тренировка — тест'); render();
@@ -1447,6 +1473,21 @@ function renderHome(){
     S.flags.forceTest = false; S.flags.changes = S.flags.changes.filter(x => !(x.undo && x.undo.t === 'test'));
     S.flags.log.push({date:ymd(), text:'Досрочный тест отменён'}); save(); toast('Тест — по плану'); render();
   };
+}
+/* Что будет в тесте — порядок, подводящие, отдых. Показывается перед тестом. */
+function testInfoHTML(){
+  const R = CONFIG.testRamp, rest = S.settings.rest.test;
+  const li = CONFIG.test.map((t, i) => {
+    const m = S.maxes[t.key], extra = [];
+    if (i === 0) extra.push('пробные 2 + 2 повтора — в конце разминки');
+    if (t.ramp) extra.push(`сначала подводящий ~${Math.max(R.min, Math.round((m || t.start) * t.ramp))}${t.perSide ? ' на ногу' : ''} вполсилы`);
+    if (t.perSide) extra.push(`левая, ${t.sideRest} с отдыха, правая — в зачёт слабая`);
+    return `<li><b>${esc(exName(t.base))}</b> <span class="mu">· прошлый: ${m ? m + (t.perSide ? ' на ногу' : '') : 'ещё не было'}${extra.length ? ' · ' + extra.join('; ') : ''}</span></li>`; }).join('');
+  return `<details><summary>Что будет в тесте</summary><ol class="tips">${li}</ol>
+    <p class="mu" style="font-size:14px">Между упражнениями отдых ${fmtS(rest)}${CONFIG.test.some(t => t.ramp) ? `, перед подводящим — ${fmtS(R.restBefore)}, после него — ${fmtS(R.restAfter)}` : ''}.
+    Каждое упражнение — один подход до отказа с чистой техникой: последний повтор, который не дотянул до конца амплитуды, не считается.
+    Порядок всегда этот — так тесты честно сравниваются между собой. Ноги и пресс — контрольные замеры: нагрузку в тренировках они не меняют.
+    Нет скамьи или снаряд занят — нажми «Пропустить», прошлый результат останется.</p></details>`;
 }
 function sesTitle(s){ return ({test:'Тест', mini:'Мини ' + (s.plan || ''), home:'Домашняя', rest:'Отдых'})[s.type] || ('Тренировка ' + s.type); }
 
@@ -1472,7 +1513,7 @@ function renderPrecheck(){
       ${street ? `<div class="temp"><button data-act="pcs" data-arg="temp|-5">−5</button><button data-act="pcs" data-arg="temp|-1">−1</button><div class="sv">${PC.temp > 0 ? '+' : PC.temp < 0 ? '−' : ''}${Math.abs(PC.temp)}°</div><button data-act="pcs" data-arg="temp|1">+1</button><button data-act="pcs" data-arg="temp|5">+5</button></div>
       ${chk('ran', `Бегу до площадки ~${CONFIG.warmup.runMin} мин`, 'засчитается как общий разогрев')}${chk('wet', 'Мокрые снаряды', 'дождь, снег, роса')}` : ''}</div>
     <div class="card"><h2>${title}</h2>${wu ? `<div class="facts"><span>Разминка ~${wu.min} мин</span><span>Основная часть ~${est} мин</span></div>` : ''}
-      <ul class="tips">${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
+      <ul class="tips">${d.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>${d.kind === 'test' ? testInfoHTML() : ''}</div>`;
   setBar(d.kind === 'rest' ? `<button class="btn pri" data-act="go">Записать день отдыха</button>` : `<button class="btn pri" data-act="go">Начать с разминки</button>`);
   ACT.back = () => { PC = null; go('home'); };
   ACT.pc = a => { const [k, v] = a.split('|'); PC[k] = v; renderPrecheck(); };
@@ -1656,8 +1697,10 @@ function renderWBody(){
   const done = isComplete(ex), isLast = cur.exIdx === ses.exercises.length - 1;
   const u = ex.unit === 'sec' ? 'с' : (ex.perSide ? 'повт. на ногу' : 'повт.');
   const planned = plannedSetsOf(ex);
-  let chips = ex.sets.map((s, i) => { const v = s.reps ?? s.seconds; return `<div class="setc ${v >= s.target ? 'ok' : 'low'}"><small>${i + 1}${s.assisted ? ' · пом.' : ''}</small>${v}/${s.target}</div>`; }).join('');
-  if (!done) for (let i = ex.sets.length; i < Math.max(planned, ex.sets.length + 1); i++) chips += `<div class="setc ${i === ex.sets.length ? 'next' : ''}"><small>${i + 1}</small>${i === ex.sets.length ? nextTarget(ex) : '·'}</div>`;
+  const testSide = ex.dosing === 'test' && ex.perSide, lbl = i => testSide ? sideName(i) : i + 1;
+  let chips = ex.sets.map((s, i) => { const v = s.reps ?? s.seconds; return `<div class="setc ${v >= s.target ? 'ok' : 'low'}"><small>${lbl(i)}${s.assisted ? ' · пом.' : ''}</small>${v}/${s.target}</div>`; }).join('');
+  if (!done) for (let i = ex.sets.length; i < Math.max(planned, ex.sets.length + 1); i++) chips += `<div class="setc ${i === ex.sets.length ? 'next' : ''}"><small>${lbl(i)}</small>${i === ex.sets.length ? nextTarget(ex) : '·'}</div>`;
+  const rampNow = ex.ramp && !ex.rampDone && !ex.sets.length && !done;
   let prompt = '';
   if (cur.prompt && cur.prompt.kind === 'regress') prompt = `<div class="ban"><b>Меньше цели</b>Заменить оставшиеся подходы на «${esc(exName(cur.prompt.to))}»?${ex.total ? ' Остаток суммы доберёшь в замене.' : ''}
       <button class="btn pri" data-act="regress">Заменить</button><button class="btn ghost" data-act="dismissPrompt">Оставить как есть</button></div>`;
@@ -1666,14 +1709,17 @@ function renderWBody(){
   wb.innerHTML = `<div class="card">
     ${ex.total ? `<div class="row" style="justify-content:space-between"><span>Набрано <b>${exVol(ex)}</b> из ${ex.total}</span></div><div class="prog"><i style="width:${Math.min(100, exVol(ex) / ex.total * 100)}%"></i></div>` : ''}
     <div class="setrow">${chips}</div>${prompt}
-    ${done ? `<p class="ac" style="font-size:18px;font-weight:600">Упражнение выполнено ✓</p>` : `
-      <div class="mu" style="text-align:center;margin-bottom:6px">Подход ${ex.sets.length + 1}${ex.total ? '' : ' из ' + planned} · цель ${nextTarget(ex)} ${u}</div>
+    ${rampNow ? `<div class="ban info"><b>Сначала подводящий подход: ${ex.ramp}${ex.perSide ? ' на каждую ногу' : ''}</b>Вполсилы, медленно и чисто — разогреть суставы и мышцы под это движение, пока они не остыли. Должно быть легко. Потом ${fmtS(CONFIG.testRamp.restAfter)} отдыха и подход на максимум.
+        <button class="btn ghost" data-act="rampSkip">Уже разогрет — пропустить</button></div>` : ''}
+    ${done ? `<p class="ac" style="font-size:18px;font-weight:600">Упражнение выполнено ✓</p>` : rampNow ? '' : `
+      <div class="mu" style="text-align:center;margin-bottom:6px">${testSide ? `${ex.sets.length ? 'Правая' : 'Левая'} нога · до отказа · ${ex.first ? 'первый замер' : 'прошлый ' + ex.target}` : ex.dosing === 'test' ? `До отказа · ${ex.first ? 'первый замер' : 'прошлый ' + ex.target}` : `Подход ${ex.sets.length + 1}${ex.total ? '' : ' из ' + planned} · цель ${nextTarget(ex)} ${u}`}</div>
       <div class="stepper big"><button class="sb" data-act="val" data-arg="-1" aria-label="Минус">${ic('minus')}</button><div class="sv">${cur.val}<small>${u}</small></div><button class="sb" data-act="val" data-arg="1" aria-label="Плюс">${ic('plus')}</button></div>
       ${ex.dosing !== 'test' ? `<button class="toggle ${cur.assisted ? 'on' : ''}" data-act="assist">${cur.assisted ? '✓ ' : ''}С помощью (резинка / ноги)</button>` : ''}`}
     <div class="row" style="margin-top:10px">${ex.sets.length ? `<button class="btn ghost" data-act="undo">Отменить подход</button>` : ''}
-      ${!done ? `<button class="btn ghost" data-act="finishEx">${ex.sets.length ? 'Закончить упражнение' : 'Пропустить'}</button>` : ''}</div>
+      ${!done ? `<button class="btn ghost" data-act="finishEx">${ex.sets.length ? 'Закончить упражнение' : ex.dosing === 'test' ? 'Пропустить упражнение' : 'Пропустить'}</button>` : ''}</div>
   </div>`;
   setBar(done ? `<button class="btn pri" data-act="next">${isLast ? 'Завершить тренировку' : 'Следующее упражнение ' + ic('next')}</button>`
+    : rampNow ? `<button class="btn pri" data-act="rampDone">Сделал подводящий · отдых ${fmtS(CONFIG.testRamp.restAfter)}</button>`
     : `<button class="btn pri" data-act="doneSet">Готово · ${cur.val} ${ex.unit === 'sec' ? 'с' : ''}</button>`);
   requestAnimationFrame(() => app.style.setProperty('--pb', (bar.offsetHeight + 20) + 'px'));
 }
@@ -1697,11 +1743,16 @@ function workoutActs(){
     buzz(40);
     const lastOfAll = complete && cur().exIdx === s.exercises.length - 1;
     renderWorkoutDots(); renderWBody();
-    if (!lastOfAll) startRest(e.rest || 90);
+    // отдых: между ногами в тесте — sideRest; перед упражнением с подводящим подходом — короче (подводящий + 60 с добирают остальное)
+    const nx = complete ? s.exercises.find((x, k) => k > cur().exIdx && !isComplete(x) && !x.skipped && !x.forceDone) : null;
+    const rs = !complete ? (e.sideRest || e.rest || 90) : nx && nx.ramp && !nx.rampDone ? Math.min(e.rest || 90, CONFIG.testRamp.restBefore) : (e.rest || 90);
+    if (!lastOfAll) startRest(rs);
     if (complete && !lastOfAll) nextExercise();     // отдых идёт, за ним уже следующее упражнение — без лишнего нажатия
   };
   ACT.undo = () => { const e = ex(); const s = e.sets.pop(); cur().val = s ? (s.reps ?? s.seconds) : nextTarget(e); cur().prompt = null;
     e.below = e.sets.some(x => (x.reps ?? x.seconds) < x.target); save(); renderWorkout(); };
+  ACT.rampDone = () => { ex().rampDone = true; save(); renderWBody(); startRest(CONFIG.testRamp.restAfter); };
+  ACT.rampSkip = () => { ex().rampDone = 'skip'; save(); renderWBody(); };
   ACT.dismissPrompt = () => { cur().prompt = null; save(); renderWBody(); };
   ACT.regress = () => applyRegression(cur().prompt.to);
   ACT.swap = async () => {
@@ -1777,16 +1828,22 @@ function finishSession(){
   ses.status = ses.exercises.every(e => e.done) ? 'done' : 'partial';
   if (ses.type !== 'test') ses.completion = Math.round(completion(ses) * 100);
   if (ses.type === 'test') {
-    const before = {...S.maxes}, after = {...S.maxes}, kept = {}, g = gloves(ses.precheck);
-    ses.exercises.forEach(e => { if (!e.sets.length) return;
-      const v = Math.max(...e.sets.map(s => s.reps || 0)), b = before[e.from] || 0;
-      if (g && v < b && b - v <= 2) kept[e.from] = v;   // перчатки: −1–2 — норма, максимум не снижаем
+    const before = {...S.maxes}, after = {...S.maxes}, kept = {}, g = gloves(ses.precheck), measured = {};
+    ses.exercises.forEach(e => { if (!e.sets.length || (e.perSide && e.sets.length < 2)) return;   // по ногам — только если сделаны обе
+      const v = testVal(e), b = before[e.from] || 0;
+      measured[e.from] = v;
+      if (g && !e.noGloves && v < b && b - v <= 2) kept[e.from] = v;   // перчатки: −1–2 — норма, максимум не снижаем
       else after[e.from] = v; });
-    S.tests.push({date:ses.date, ...after, ...(ses.precheck && ses.precheck.place != null ? {temp:ses.precheck.temp, gloves:g} : {})});
+    // В запись теста: основные четыре — как раньше (всегда), контрольные — только если реально измерены, чтобы на графике не было «повторов» старого значения.
+    const rec = {date:ses.date};
+    CONFIG.test.forEach(t => { if (!t.extra || measured[t.key] != null) rec[t.key] = after[t.key]; });
+    const sides = ses.exercises.filter(e => e.perSide && e.sets.length >= 2).map(e => ({key:e.from, l:e.sets[0].reps || 0, r:e.sets[1].reps || 0}));
+    if (sides.length) rec.sides = Object.fromEntries(sides.map(x => [x.key, [x.l, x.r]]));
+    S.tests.push({...rec, ...(ses.precheck && ses.precheck.place != null ? {temp:ses.precheck.temp, gloves:g} : {})});
     if (Object.keys(kept).length) ses.testResult = {kept};
     S.maxes = after; S.flags.forceTest = false;
     S.flags.recalc = S.flags.recalc.filter(r => !r.key);
-    ses.testResult = {...(ses.testResult || {}), before, after};
+    ses.testResult = {...(ses.testResult || {}), before, after, measured, ...(rec.sides ? {sides:rec.sides} : {})};
   } else {
     ses.exercises.forEach(e => {        // верх диапазона во всех подходах (fixed — повторы, hold — секунды)
       if (!['fixed', 'hold'].includes(e.dosing) || !e.range || !e.done || e.replaced.length) return;
@@ -1833,7 +1890,7 @@ function autoAdjust(ses){
     }
     if (e.failed && !e.skipReason) {                     // 2. провал 2 раза подряд
       const p = prevOf(x => x.base === e.base);
-      if (p && p.e.failed && !p.e.skipReason && !p.e.adjFail) {
+      if (p && p.s.type !== 'test' && p.e.failed && !p.e.skipReason && !p.e.adjFail) {   // тест цепочку провалов не продолжает
         e.adjFail = true;
         const key = maxKeyFor(e), to = regressionFor(e.variant, blk);
         if (cold(ses) && cold(p.s)) add(`${exName(e.variant)}: не выполнено 2 раза подряд, но оба раза мороз и перчатки — план не снижаю.`, null);
@@ -1868,13 +1925,20 @@ function undoAdjust(id){
 
 /* ---------- Итог ---------- */
 const RPE = ['легко', 'норм', 'тяжело', 'очень', 'предел'];   // подписи полос тяжести, см. effBand()
-const MAXL = {maxPullup:'Подтягивания', maxDip:'Брусья', maxPushup:'Отжимания', maxRow:'Австралийские'};
+const MAXL = {maxPullup:'Подтягивания', maxDip:'Брусья', maxPushup:'Отжимания', maxRow:'Австралийские', maxBulgarian:'Болгарские (на ногу)', maxKneeRaise:'Подъём коленей'};
+const MAXL_MAIN = CONFIG.test.filter(t => !t.extra).map(t => t.key), MAXL_EXTRA = CONFIG.test.filter(t => t.extra).map(t => t.key);
 function targetsFor(m){
   const ps = Math.max(CONFIG.total.perSetMin, Math.floor(m.maxPullup / 2));
   const p = k => Math.max(CONFIG.pct.min, Math.floor((m[k] || 0) * CONFIG.pct.factor));
   return [['Подтягивания: сумма нед.1', Math.max(ps, Math.round(m.maxPullup * CONFIG.total.mult[1]))], ['Подтягивания: в подходе', ps],
     [m.maxDip < CONFIG.dipSwapBelow ? 'Брусья: замена (отжимания + упор)' : 'Брусья: в подходе', m.maxDip < CONFIG.dipSwapBelow ? '—' : p('maxDip')],
     ['Отжимания: в подходе', p('maxPushup')], ['Австралийские: в подходе', p('maxRow')]];
+}
+/* Ноги в тесте: обе стороны и перекос. Перекос больше ~15% (и хотя бы 2 повтора) — стоит начинать подходы со слабой ноги. */
+function sidesNote(sd){
+  if (!sd) return '';
+  return Object.entries(sd).map(([k, [l, r]]) => { const lo = Math.min(l, r), hi = Math.max(l, r), skew = hi - lo >= 2 && (hi - lo) / hi > 0.15;
+    return `<p class="mu" style="font-size:14px">${MAXL[k].replace(' (на ногу)', '')}: левая ${l}, правая ${r} — в зачёт ${lo}.${skew ? ` <span class="warn">Перекос ${Math.round((hi - lo) / hi * 100)}%: в тренировках начинай со ${l < r ? 'левой' : 'правой'} и делай ей столько же, сколько сильной.</span>` : ' Ноги ровные.'}</p>`; }).join('');
 }
 function renderSummary(){
   const ses = S.sessions.find(s => s.id === routeArg) || S.sessions[S.sessions.length - 1];
@@ -1885,13 +1949,16 @@ function renderSummary(){
   if (ses.testResult) {
     const {before:b, after:a} = ses.testResult, tb = targetsFor(b), ta = targetsFor(a);
     tr = `<div class="card"><h2>Было → стало</h2><table class="cmp"><tr><th>Максимум</th><th>Было</th><th>Стало</th></tr>
-      ${Object.keys(MAXL).map(k => `<tr><td>${MAXL[k]}</td><td>${b[k] || 0}</td><td class="${a[k] > b[k] ? 'ac' : a[k] < b[k] ? 'warn' : ''}"><b>${a[k] || 0}</b></td></tr>`).join('')}</table>
+      ${Object.keys(MAXL).filter(k => !MAXL_EXTRA.includes(k) || b[k] || (ses.testResult.measured || {})[k] != null).map(k => {
+        const m = ses.testResult.measured, skip = m && m[k] == null, first = !b[k] && !skip;
+        return `<tr><td>${MAXL[k]}</td><td>${b[k] || '—'}</td><td class="${skip ? 'mu' : a[k] > b[k] && b[k] ? 'ac' : a[k] < b[k] ? 'warn' : ''}"><b>${skip ? 'пропущено' : a[k] || 0}</b>${first ? ' <span class="mu" style="font-size:13px">первый замер</span>' : ''}</td></tr>`; }).join('')}</table>
+      ${sidesNote(ses.testResult.sides)}
       ${ses.precheck && ses.precheck.place != null ? `<p class="mu" style="font-size:14px">Условия: ${esc(condText(ses.precheck))}.</p>` : ''}
       ${ses.testResult.kept ? `<p class="mu" style="font-size:14px">В перчатках вышло ${Object.keys(ses.testResult.kept).map(k => `${MAXL[k].toLowerCase()} ${ses.testResult.kept[k]}`).join(', ')} — это −1–2 от прошлого, норма для перчаток. Максимум не снижен.</p>` : ''}
       <h3>Новые цели</h3><table class="cmp"><tr><th></th><th>Было</th><th>Стало</th></tr>${ta.map((r, i) => `<tr><td>${r[0]}</td><td>${tb[i][1]}</td><td><b>${r[1]}</b></td></tr>`).join('')}</table></div>`;
   }
   const exs = ses.exercises.map(e => {
-    const vals = e.sets.map(s => (s.reps ?? s.seconds) + (s.assisted ? '*' : '')).join(', ') || '—';
+    const vals = e.sets.map((s, i) => (e.dosing === 'test' && e.perSide ? (i ? 'П ' : 'Л ') : '') + (s.reps ?? s.seconds) + (s.assisted ? '*' : '')).join(', ') || '—';
     const st = e.skipReason === 'core' ? '<span class="mu">пропущено → пресс</span>' : e.skipped ? '<span class="bad">пропущено</span>' : e.done && !e.below ? '<span class="ac">✓</span>' : '<span class="warn">≈</span>';
     return `<li><div><div>${esc(exName(e.variant))}</div><div class="mu" style="font-size:14px">${vals}${e.unit === 'sec' ? ' с' : ''}${e.replaced.length ? ' · замена: ' + e.replaced.map(r => esc(exName(r.from)) + ' → ' + esc(exName(r.to))).join('; ') : ''}</div></div><div>${st}</div></li>`;
   }).join('');
@@ -1974,7 +2041,8 @@ function statsHTML(){
   const st = calcStats();
   if (!st.total) return '<p class="mu">Статистика появится после первой тренировки.</p>';
   const kv = (l, v) => `<div class="kv"><span class="mu">${l}</span><span><b>${v}</b></span></div>`;
-  const gain = k => { if (!st.first || !st.lastT) return '—'; const d = (st.lastT[k] || 0) - (st.first[k] || 0); return `${st.lastT[k] || 0} <span class="${d > 0 ? 'up' : d < 0 ? 'down' : 'mu'}">(${d > 0 ? '+' : ''}${d})</span>`; };
+  const gain = k => { const ts = S.tests.filter(t => t[k] != null), f = ts[0], l = ts[ts.length - 1]; if (!f) return '—';   // от первого теста, где это мерили
+    const d = (l[k] || 0) - (f[k] || 0); return `${l[k] || 0} <span class="${d > 0 ? 'up' : d < 0 ? 'down' : 'mu'}">(${d > 0 ? '+' : ''}${d})</span>`; };
   const exRows = st.ex.map(o => { const u = o.unit === 'sec' ? ' с' : '';
     const tr = o.trend == null ? '' : ` <span class="${o.trend > 0.02 ? 'up' : o.trend < -0.02 ? 'down' : 'mu'}">${o.trend > 0 ? '↑' : o.trend < 0 ? '↓' : '→'}${Math.abs(Math.round(o.trend * 100))}%</span>`;
     return `<tr><td>${esc(exName(o.v))}<br><span class="mu" style="font-size:12px">посл.: ${fmtDate(o.last.date)} · ${o.last.vals.join(', ')}${u}</span></td><td>${o.sessions}</td><td>${o.vol}${u}</td><td>${o.best}${u}</td><td>${o.avgSet == null ? '—' : fmt1(o.avgSet)}${tr}</td></tr>`; }).join('');
@@ -1991,7 +2059,7 @@ function statsHTML(){
     ${kv('Повторов за 4 недели', st.reps4)}
     ${kv('Выполнение плана (4 нед / всё)', `${pct(st.comp4)} / ${pct(st.comp)}`)}
     ${kv('Средняя тяжесть', st.eff == null ? '—' : Math.round(st.eff) + '%')}
-    ${kv('Подтягивания: максимум', gain('maxPullup'))}${kv('Брусья: максимум', gain('maxDip'))}${kv('Отжимания: максимум', gain('maxPushup'))}${kv('Австралийские: максимум', gain('maxRow'))}
+    ${Object.keys(MAXL).map(k => kv(MAXL[k] + ': максимум', gain(k))).join('')}
     <h3>По упражнениям</h3><div style="overflow-x:auto"><table class="tbl"><tr><th>Упражнение</th><th>Трен.</th><th>Всего</th><th>Лучший</th><th>Ср./подх.</th></tr>${exRows}</table></div>
     <p class="mu" style="font-size:13px">«Лучший» — с учётом тестов. «Ср./подх.» и стрелка — только рабочие подходы: среднее последних 3 тренировок против первых 3.</p>`;
 }
@@ -2016,9 +2084,11 @@ function buildReport(){
   if (S.flags.log.length) L.push(`- Автокоррекции плана (последние): ${S.flags.log.slice(-8).map(x => `${x.date}: ${x.text}`).join(' | ')}`);
   if (S.flags.progress.length) L.push(`- Готово к усложнению: ${S.flags.progress.map(p => exName(p.from) + ' → ' + exName(p.to)).join(', ')}.`);
   L.push('', '## Максимумы (тесты)');
-  L.push('| Дата | Подтягивания | Брусья | Отжимания | Австралийские |', '|---|---|---|---|---|');
-  S.tests.forEach(t => L.push(`| ${t.date} | ${t.maxPullup || 0} | ${t.maxDip || 0} | ${t.maxPushup || 0} | ${t.maxRow || 0} |`));
-  L.push(`| сейчас | ${S.maxes.maxPullup} | ${S.maxes.maxDip} | ${S.maxes.maxPushup} | ${S.maxes.maxRow} |`);
+  const MK = Object.keys(MAXL), cell = (t, k) => t[k] == null ? '—' : t[k] + (t.sides && t.sides[k] ? ` (Л ${t.sides[k][0]} / П ${t.sides[k][1]})` : '');
+  L.push(`Порядок теста: ${testPlanText()}. Первые четыре задают нагрузку; ноги (болгарские выпады, в зачёт слабая нога) и пресс (подъём коленей в висе) — контрольные замеры, добавлены в декабре 2026; «—» = не измерялось.`);
+  L.push(`| Дата | ${MK.map(k => MAXL[k]).join(' | ')} |`, `|---|${MK.map(() => '---').join('|')}|`);
+  S.tests.forEach(t => L.push(`| ${t.date} | ${MK.map(k => cell(t, k)).join(' | ')} |`));
+  L.push(`| сейчас | ${MK.map(k => S.maxes[k] || '—').join(' | ')} |`);
   L.push('', '## Сводка');
   L.push(`- Тренировок: ${st.total} (из них тестов ${st.testsN}), с ${st.firstDate || '—'}; за последние 4 недели ${st.l4N} (${fmt1(st.perWeek4)} в неделю); в среднем ${fmt1(st.perWeekAll)} в неделю за всё время.`);
   L.push(`- Пропущено по самочувствию (дни отдыха): ${st.skipped}; недель подряд с ≥${CONFIG.streakMinPerWeek} тренировками: ${st.streak}.`);
@@ -2049,7 +2119,7 @@ function buildReport(){
       const extra = [e.swappedFrom && `вместо «${exName(e.swappedFrom)}»`, ...e.replaced.map(r => `замена ${exName(r.from)} → ${exName(r.to)} с ${r.atSet + 1}-го подхода`)].filter(Boolean).join('; ');
       L.push(`  - ${exName(e.variant)} [${plan}]: ${vals}${u(e)} — ${res}${extra ? ' (' + extra + ')' : ''}`);
     });
-    if (s.testResult) L.push(`- Результат теста: ${Object.keys(MAXL).map(k => `${MAXL[k]} ${s.testResult.before[k] || 0} → ${s.testResult.after[k] || 0}`).join(', ')}.`);
+    if (s.testResult) L.push(`- Результат теста: ${Object.keys(MAXL).filter(k => !MAXL_EXTRA.includes(k) || (s.testResult.measured || {})[k] != null).map(k => `${MAXL[k]} ${s.testResult.before[k] || '—'} → ${s.testResult.after[k] || 0}`).join(', ')}.`);
     if (s.notes) L.push(`- Заметка: ${s.notes.replace(/\s+/g, ' ')}`);
     L.push('');
   });
@@ -2076,6 +2146,8 @@ function renderProgress(){
   // 1. максимумы
   const tests = S.tests.map(t => ({x:parseYmd(t.date).getTime(), ...t}));
   const maxChart = lineChart([['maxPullup','Подтягивания'], ['maxDip','Брусья'], ['maxPushup','Отжимания']].map(([k, n]) => ({name:n, pts:tests.map(t => [t.x, t[k] || 0])})));
+  const extraTests = tests.filter(t => MAXL_EXTRA.some(k => t[k] != null));   // ноги и пресс — с первого теста, где их мерили
+  const extraChart = extraTests.length ? lineChart([['maxBulgarian','Болгарские, слабая нога'], ['maxKneeRaise','Подъём коленей']].map(([k, n]) => ({name:n, pts:extraTests.filter(t => t[k] != null).map(t => [t.x, t[k]])}))) : '';
   // 2. повторы по неделям
   const weeks = []; let w = parseYmd(weekStart(ymd())); for (let i = 0; i < 8; i++) { weeks.unshift(ymd(w)); w.setDate(w.getDate() - 7); }
   const variants = [...new Set(counted().flatMap(s => s.exercises.filter(e => e.unit === 'reps' && e.sets.length).map(e => e.variant)))];
@@ -2108,6 +2180,7 @@ function renderProgress(){
     <div class="card"><h2>Статистика</h2>${statsHTML()}
       <div class="col" style="margin-top:12px"><button class="btn pri" data-act="shareRep">Отчёт для нейросети</button><button class="btn" data-act="copyRep">Скопировать отчёт текстом</button></div></div>
     <div class="card"><h2>Максимумы по тестам</h2>${maxChart}</div>
+    ${extraChart ? `<div class="card"><h2>Ноги и пресс по тестам</h2>${extraChart}<p class="mu" style="font-size:13px">Болгарские — повторы на слабую ногу. Контрольные замеры: нагрузку в тренировках не меняют.</p></div>` : ''}
     <div class="card"><h2>Сумма повторов по неделям</h2>${variants.length ? `<div class="chips" style="margin:8px 0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${variants.map(v => `<button class="chip ${v === progEx ? 'on' : ''}" data-act="pex" data-arg="${v}">${esc(exName(v))}</button>`).join('')}</div>
       ${barChart(weeks.map(fmtDate).map(s => s.split(' ')[0]), weekly)}<p class="mu" style="font-size:13px">Подписи — понедельник недели.</p>` : '<p class="mu">Пока нет данных.</p>'}</div>
     <div class="card"><h2>Объём по мышцам за неделю</h2><p class="mu" style="font-size:13px">Подходы: основная мышца = 1, вспомогательная = 0,5. Серая метка — прошлая неделя.</p>${mus}</div>
