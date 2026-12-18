@@ -233,7 +233,7 @@ textarea{min-height:96px;resize:vertical}
    КОНФИГ ПРОГРАММЫ — правь здесь
    ===================================================================== */
 const CONFIG = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   perWeek: 3,                                   // тренировок в «неделе» блока
   setsLadder: {1:2, 2:3, 3:3, 4:2},             // подходы для pct60 / fixed / hold
   week3RepBonus: 1,                             // +1 повтор к формуле на нед.3
@@ -250,6 +250,10 @@ const CONFIG = {
   exportRemindDays: 14,
   weighEveryDays: 2,                            // ≈ 3 раза в неделю
   precheck: {domsReduce:4, domsRest:7, sleepMini:6},
+  /* Запястье: отметка боли 0–10 в «Перед тренировкой» (включается в Настройках).
+     1–3 — по плану, но в разминке проверка висом 10 с и отжимания на кулаках; больше 3 (или «больно» в висе) —
+     упражнения с хватом (перекладина, кольца) убираются, пресс в висе → пресс без виса. Правило: к утру не хуже. */
+  wrist: {limit:3, coreSwap:'reverse_crunch', coreSwapWet:'lsit_tuck'},
 
   /* Тест максимумов: порядок постоянный — иначе результаты разных тестов нечестно сравнивать.
      Первые четыре задают нагрузку в тренировках. extra — контрольные замеры (ноги, пресс): нагрузку не меняют,
@@ -693,7 +697,7 @@ function freshState(){
   return { schemaVersion: CONFIG.schemaVersion, createdAt: Date.now(), savedAt: 0,
     settings: { sound:true, vibration:true, rest:{...CONFIG.rest}, hasBand:false, corridor:[...CONFIG.bodyCorridor],
       animCollapsed:false, animSpeed:1, lastExport:null, exportSnoozeUntil:0, variantOverrides:{},
-      pc:{place:'street', temp:10, ran:true}, profile:{age:20, height:183} },
+      pc:{place:'street', temp:10, ran:true}, profile:{age:20, height:183}, wristWatch:true },
     maxes: {maxPullup:0, maxDip:0, maxPushup:0, maxRow:0, maxBulgarian:0, maxKneeRaise:0},
     tests: [], sessions: [], bodyweight: [], current: null,
     flags: {forceTest:false, recalc:[], progress:[], changes:[], easyNext:false, log:[]} };
@@ -720,7 +724,8 @@ function migrate(s){
     s.maxes = Object.assign({}, f.maxes, s.maxes || {});
     v = 4;
   }
-  // будущие миграции: if (v < 5) { ...; v = 5; }
+  if (v < 5) { v = 5; }   // v5: отметка запястья — precheck.wrist (0–10), precheck.wristFail, у упражнений skipReason 'wrist', settings.wristWatch
+  // будущие миграции: if (v < 6) { ...; v = 6; }
   s.settings = Object.assign({}, f.settings, s.settings);
   s.settings.rest = Object.assign({}, f.settings.rest, s.settings.rest);
   s.settings.variantOverrides = s.settings.variantOverrides || {};
@@ -755,7 +760,7 @@ function cloudSoon(){
 }
 function cloudSummary(){
   return S.sessions.filter(s => s.type !== 'rest').map(s => ({date:s.date, title:sesTitle(s), type:s.type, status:s.status,
-    min:s.durationMin || 0, effort:s.effort ?? null, rpe:s.effort != null ? effBand(s.effort) : null, completion:s.completion ?? null,
+    min:s.durationMin || 0, effort:s.effort ?? null, wrist:s.precheck && s.precheck.wrist != null ? +s.precheck.wrist : null, wristFail:!!(s.precheck && s.precheck.wristFail), rpe:s.effort != null ? effBand(s.effort) : null, completion:s.completion ?? null,
     ex:(s.exercises || []).filter(e => e.sets && e.sets.length).map(e => ({name:exName(e.sets[0].variant || e.variant), unit:e.unit || '', vals:e.sets.map(st => st.reps ?? st.seconds ?? 0)}))}));
 }
 async function cloudPush(manual){
@@ -833,6 +838,16 @@ function fixedStep(variant){
   return 0;
 }
 function variantOk(id, block){ const e = EXD(id); return !!e && !(e.minBlock && block < e.minBlock) && !(e.needsBand && !S.settings.hasBand); }
+/* Запястье. wristLv — отметка боли (0, если отметка выключена); wristOff — щадим: без хвата. */
+const wristLv = pc => pc && S.settings.wristWatch ? (+pc.wrist || 0) : 0;
+const wristOff = pc => !!pc && S.settings.wristWatch && (wristLv(pc) > CONFIG.wrist.limit || !!pc.wristFail);
+const isGrip = id => { const e = EXD(id); return !!e && (e.equip || []).some(q => q.t === 'bar' || q.t === 'ring'); };
+const isPalm = id => { const e = EXD(id); return !!e && ['push','pushinc','pushdec','pike'].includes(e.poses); };
+function wristCoreSlot(variant, pc){
+  const to = pc && pc.wet && pc.place !== 'home' ? CONFIG.wrist.coreSwapWet : CONFIG.wrist.coreSwap;
+  return {base:to, dosing:EXD(to).unit === 'sec' ? 'hold' : 'fixed', core:true, swappedFrom:variant};
+}
+function lastWrist(){ for (let i = S.sessions.length - 1; i >= 0; i--) { const p = S.sessions[i].precheck; if (p && p.wrist != null) return {v:+p.wrist, fail:!!p.wristFail, date:S.sessions[i].date}; } return null; }
 function regressionFor(v, block){ return (CONFIG.regressions[v] || []).find(id => variantOk(id, block)) || null; }
 
 function dose(s, variant, o){
@@ -891,12 +906,16 @@ function planExercises(o){
     if (variant !== s.base && s.dosing === 'fixed' && EXD(variant).def && EXD(variant).unit === EXD(s.base).unit && !(s.week3 && variant === s.week3)) s = {...s, reps:null, sec:null};
     const wet = o.pc && o.pc.wet && o.pc.place !== 'home' && o.kind !== 'home';
     if (wet && CONFIG.wetSwap[variant]) { const to = CONFIG.wetSwap[variant].find(id => variantOk(id, o.tplBlock)); if (to) { s = {...s, sec:null, reps:null, swappedFrom:s.swappedFrom || variant}; variant = to; } }
+    if (wristOff(o.pc) && isGrip(variant)) {          // запястье: без хвата; пресс в висе → пресс без виса
+      if (!s.core) { if (o.dropped) o.dropped.push(variant); return null; }
+      s = wristCoreSlot(variant, o.pc); variant = s.base;
+    }
     const d = dose(s, variant, o);
     if (o.tplBlock >= 2 && variant === 'pushup' && s.dosing === 'pct60' && d.target >= CONFIG.decline.atReps) {
       variant = 'pushup_decline'; d.target = Math.max(CONFIG.pct.min, Math.floor(d.target * CONFIG.decline.factor));
     }
     return mkEx(s, variant, d, i);
-  });
+  }).filter(Boolean).map((e, i) => (e.id = 'e' + i + '_' + e.variant, e));
 }
 function testExercises(){
   return CONFIG.test.map((t, i) => { const tgt = S.maxes[t.key] || t.start;
@@ -935,7 +954,12 @@ function decide(pc, c){
     else if (pc.temp < 5) notes.push('Холодно: отдыхай в куртке, снимай её только на подход.');
     else if (pc.temp >= 27) notes.push('Жарко: возьми воду, отдыхай в тени.');
   }
-  if (c.next === 'test') {
+  const wl = wristLv(pc), woff = wristOff(pc);
+  if (woff) notes.push(`Запястье ${pc.wristFail ? '— больно в висе' : wl + '/10'}: перекладина и кольца сегодня убраны (тяги, вис, подъём коленей). ${street ? 'Отжимания и пайк' : 'Отжимания'} — на кулаках или упорах, кисть прямая.`);
+  else if (wl > 0) notes.push(`Запястье ${wl}/10: ${street ? 'в разминке проверка висом 10 с — больнее 3 из 10, нажми «Больно больше 3», тяги уберутся. ' : ''}Отжимания — на кулаках или упорах, кисть прямая.`);
+  if (c.next === 'test' && woff && street) notes.push('Тест перенесён: в нём тяги и вис на максимум. Сначала пусть запястье успокоится, сегодня обычная тренировка.');
+  if (c.next === 'test' && !woff) {
+    if (wl > 0 && street) notes.push('С болью в запястье тяги в тесте могут выйти ниже реального — честнее перенести, когда пройдёт.');
     if (!street) return {kind:'home', notes:[...notes, 'Дома нет перекладины — тест переносим, сегодня домашняя версия.']};
     if (pc.sleepH < P.sleepMini) notes.push('Сон < 6 ч — результат теста может быть ниже реального.');
     if (pc.doms >= P.domsReduce) notes.push('Крепатура 4–6 — тест может быть занижен.');
@@ -945,7 +969,7 @@ function decide(pc, c){
   if (!street) { kind = 'home'; notes.push('Дома: отжимания, выпады, приседания, лодочка.'); }
   if (pc.sleepH < P.sleepMini) { if (kind === 'train') kind = 'mini'; notes.push('Сон < 6 ч: мини-версия, 2 подхода (~25 мин).'); }
   if (pc.doms >= P.domsReduce) notes.push('Крепатура 4–6: −1 подход у всех упражнений, выпады → приседания.');
-  if (kind === 'train' && pc.doms < P.domsReduce) notes.unshift('Полная версия.');
+  if (kind === 'train' && pc.doms < P.domsReduce && !woff) notes.unshift('Полная версия.');
   return {kind, notes};
 }
 function sesTags(ses){
@@ -967,12 +991,19 @@ function buildWarmup(pc, ses){
   if (pulse) items.push({id:'pulse', name:'Общий разогрев', note:pulseNote, sec:pulse, timed:true, demo:'w:pulse',
     cues:street && pc.ran ? ['Лёгкий бег на месте','Не дай себе остыть, пока снимаешь куртку'] : ['Бег на месте, колени повыше','Руки работают как при беге','Темп — чтобы стало тепло, без одышки']});
   const m = stepVal(W.jointMult, t);
-  const tags = sesTags(ses);
+  const tags = sesTags(ses), wl = wristLv(pc);
   W.items.forEach(it => {
     if (it.outdoor && (!street || ses.type === 'home')) return;
     if (it.floor && street && pc.wet) return;           // мокро: ничего на коленях и лёжа
     if (it.need && !it.need.some(x => tags.has(x))) return;
-    items.push({id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:true, demo:'w:' + it.id, cues:it.cues || []});
+    const x = {id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:true, demo:'w:' + it.id, cues:it.cues || []};
+    if (wl > 0) {                                        // запястье: без растяжки кисти, проверка висом
+      if (it.id === 'palms') Object.assign(x, {name:'Перекаты на кулаках', note:'10 раз, кисть прямая', cues:['Встань на четвереньки на кулаках, кисть прямая','Мягко переноси вес вперёд и обратно','Запястье не сгибай и не растягивай']});
+      if (it.id === 'wrists') x.cues = [...x.cues, 'Запястье — только без боли и без растяжки кисти вниз'];
+      if (it.id === 'hang') Object.assign(x, {name:'Проверка запястья: вис 10 с', note:'кисть прямая, оцени боль', sec:10, wcheck:true,
+        cues:['Повисни 10 с, кисть прямая — костяшки на одной линии с предплечьем','Боль до 3 из 10 — тренируйся по плану','Больше 3 — нажми «Больно больше 3»: тяги и вис уберутся']});
+    }
+    items.push(x);
   });
   const f = ses.exercises[0];
   /* Пробный подход: несколько лёгких повторов рабочего упражнения (~40% цели) — разогреть именно эти мышцы и проверить хват.
@@ -998,6 +1029,7 @@ function buildWarmup(pc, ses){
   if (street && t < 5) tips.push('Разминайся в куртке, снимай её перед первым подходом.');
   if (street && t < 0) tips.push('В мороз суставная часть длиннее — не спеши.');
   if (street && pc.wet) tips.push('Мокро: упражнения на коленях и лёжа убраны.');
+  if (wl > 0 || wristOff(pc)) tips.push(wristOff(pc) ? 'Запястье: упражнения с хватом убраны, перекаты — на кулаках.' : 'Запястье: перекаты на кулаках, вис — проверка 10 с.');
   return {items, tips, min:Math.max(1, Math.round(sum(items.map(i => i.sec)) / 60)), done:{}, idx:0, run:null, left:null};
 }
 const estMain = ses => Math.round(sum(ses.exercises.map(e => { const n = plannedSetsOf(e), r = e.rest || 90;
@@ -1008,8 +1040,10 @@ function newSession(kind, pc, c){
     type: kind === 'test' ? 'test' : kind === 'home' ? 'home' : kind === 'mini' ? 'mini' : plan,
     plan: kind === 'test' ? null : plan, block:c.block, week:c.week, tplBlock:c.tplBlock, deload:!!c.deload,
     precheck:{...pc}, exercises:[], status:'in_progress', notes:'', underRecovered:false };
+  const dropped = [];
   ses.exercises = kind === 'test' ? testExercises()
-    : planExercises({plan, kind, week:c.week, deload:c.deload, tplBlock:c.tplBlock, pc, easy:S.flags.easyNext});
+    : planExercises({plan, kind, week:c.week, deload:c.deload, tplBlock:c.tplBlock, pc, easy:S.flags.easyNext, dropped});
+  if (dropped.length) ses.wristDropped = dropped;
   return ses;
 }
 const exVol = ex => sum(ex.sets.map(s => s.reps ?? s.seconds ?? 0));
@@ -1028,7 +1062,7 @@ function targetText(ex){
   return `${ex.plannedSets} × ${ex.target}${u}${side}${rng}`;
 }
 function completion(ses){
-  const parts = ses.exercises.filter(e => e.skipReason !== 'core').map(e => {
+  const parts = ses.exercises.filter(e => e.skipReason !== 'core' && e.skipReason !== 'wrist').map(e => {
     const plan = e.total || e.plannedSets * e.target;
     return plan ? Math.min(1, exVol(e) / plan) : 1;
   });
@@ -1515,7 +1549,8 @@ let PC = null;
 function renderPrecheck(){
   const D = S.settings.pc;
   if (!PC) { const l = S.sessions[S.sessions.length - 1];
-    PC = {shift:(l && l.precheck && l.precheck.shift) || 'off', sleepH:7, doms:0, place:D.place, temp:D.temp, ran:D.ran, wet:false}; }
+    const lw = lastWrist();
+    PC = {shift:(l && l.precheck && l.precheck.shift) || 'off', sleepH:7, doms:0, place:D.place, temp:D.temp, ran:D.ran, wet:false, wrist:lw ? lw.v : 0}; }
   PC.weather = PC.place === 'home' ? 'home' : PC.wet ? 'wet' : 'dry';
   const c = cycle(), d = decide(PC, c), street = PC.place !== 'home';
   const seg = (key, opts, cls = '') => `<div class="seg ${cls}" style="--n:${opts.length}">${opts.map(([v, l, sub]) => `<button class="${PC[key] === v ? 'on' : ''}" data-act="pc" data-arg="${key}|${v}">${l}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
@@ -1528,6 +1563,9 @@ function renderPrecheck(){
     <div class="q"><div class="q-h"><b>Смена сегодня</b></div>${seg('shift', [['s1','1-я','6–14'],['s2','2-я','14–22'],['night','Ночная','22–6'],['off','Выходной'],['study','Учёба']], 's5')}</div>
     <div class="q"><div class="q-h"><b>Сон</b><span>${PC.sleepH < CONFIG.precheck.sleepMini ? 'маловато' : 'норма'}</span></div>${step('sleepH', 0.5, fmt1(PC.sleepH), 'часов')}</div>
     <div class="q"><div class="q-h"><b>Крепатура</b><span>0 — нет, 10 — сильная</span></div>${step('doms', 1, PC.doms, PC.doms <= 3 ? 'норма' : PC.doms <= 6 ? 'умеренная' : 'сильная')}</div>
+    ${S.settings.wristWatch ? (() => { const lw = lastWrist(), w = PC.wrist || 0;
+      const hint = w === 0 && lw && (lw.v > 0 || lw.fail) ? '<p class="mu" style="font-size:14px;margin:6px 0 0">Не болит? Когда не болит и в быту — начни укрепление в «Режиме» (изометрия, потом бутылка).</p>' : '';
+      return `<div class="q"><div class="q-h"><b>Запястье</b><span>${lw ? `прошлый раз ${lw.fail ? 'больно в висе' : lw.v + '/10'}` : '0 — не болит, 10 — сильно'}</span></div>${step('wrist', 1, w, w === 0 ? 'не болит' : w <= CONFIG.wrist.limit ? 'терпимо' : 'щадим')}${hint}</div>`; })() : ''}
     <div class="q"><div class="q-h"><b>Где тренируюсь</b>${street ? '<span>температура на улице</span>' : ''}</div>${seg('place', [['street','На улице'],['home','Дома']])}
       ${street ? `<div class="temp"><button data-act="pcs" data-arg="temp|-5">−5</button><button data-act="pcs" data-arg="temp|-1">−1</button><div class="sv">${PC.temp > 0 ? '+' : PC.temp < 0 ? '−' : ''}${Math.abs(PC.temp)}°</div><button data-act="pcs" data-arg="temp|1">+1</button><button data-act="pcs" data-arg="temp|5">+5</button></div>
       ${chk('ran', `Бегу до площадки ~${CONFIG.warmup.runMin} мин`, 'засчитается как общий разогрев')}${chk('wet', 'Мокрые снаряды', 'дождь, снег, роса')}` : ''}</div>
@@ -1537,7 +1575,7 @@ function renderPrecheck(){
   ACT.back = () => { PC = null; go('home'); };
   ACT.pc = a => { const [k, v] = a.split('|'); PC[k] = v; renderPrecheck(); };
   ACT.pcc = k => { PC[k] = !PC[k]; renderPrecheck(); };
-  ACT.pcs = a => { const [k, v] = a.split('|'), lim = {doms:[0, 10], sleepH:[0, 14], temp:[-35, 45]}[k]; PC[k] = clamp(PC[k] + (+v), lim[0], lim[1]); renderPrecheck(); };
+  ACT.pcs = a => { const [k, v] = a.split('|'), lim = {doms:[0, 10], wrist:[0, 10], sleepH:[0, 14], temp:[-35, 45]}[k]; PC[k] = clamp(PC[k] + (+v), lim[0], lim[1]); renderPrecheck(); };
   ACT.go = () => {
     S.settings.pc = {place:PC.place, temp:PC.temp, ran:PC.ran};
     if (d.kind === 'rest') {
@@ -1604,6 +1642,7 @@ function renderWarmup(){
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="54"/><circle class="bar" id="wring" cx="60" cy="60" r="54" stroke-dasharray="${RING_C.toFixed(1)}"/></svg>
             <div class="wt"><b id="wtime"></b><small id="wstate"></small></div></div></div>
         ${it.cues && it.cues.length ? `<ol class="cues">${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+        ${it.wcheck ? `<button class="btn ghost" data-act="wristFail" style="margin-top:8px">Больно больше 3 — без тяг и виса</button>` : ''}
         <p class="mu wnext">${next ? `Дальше: ${esc(next.name)}` : 'Это последний пункт'}</p></div>
       ${list}<button class="btn ghost" data-act="wdone" style="margin-top:4px">К тренировке ${ic('next')}</button>`;
     mountPlayer($('#wanim'), it.demo || 'w:pulse', true);
@@ -1626,6 +1665,15 @@ function renderWarmup(){
   ACT.wtog = id => { w.done[id] = !w.done[id]; save(); renderWarmup(); };
   ACT.wdone = () => finishWarmup(false);
   ACT.wskip = () => finishWarmup(true);
+  ACT.wristFail = () => {                       // вис в разминке больно: пересобрать тренировку без хвата (тест — перенести)
+    const s = cur.session; s.precheck.wristFail = true;
+    const c = cycle(), d = decide(s.precheck, c), ns = newSession(d.kind, s.precheck, c);
+    ns.id = s.id; ns.startedAt = s.startedAt; cur.session = ns;
+    const nw = buildWarmup(ns.precheck, ns); nw.items.forEach(i => { if (w.done[i.id]) nw.done[i.id] = true; });
+    const k = nw.items.findIndex(i => !nw.done[i.id]); nw.idx = k < 0 ? nw.items.length : k;
+    cur.warm = nw; cur.exIdx = 0; cur.val = nextTarget(ns.exercises[0]); cur.prompt = null;
+    save(); toast(s.type === 'test' ? 'Тест перенесён, тренировка без хвата' : 'Тяги и вис убраны'); renderWarmup();
+  };
   clearInterval(warmIv); warmIv = setInterval(warmTick, 200); warmUI(); startClock();
 }
 function warmAdvance(){ // текущий пункт выполнен → следующий невыполненный, с отсчётом «приготовься»
@@ -1725,7 +1773,11 @@ function renderWBody(){
       <button class="btn pri" data-act="regress">Заменить</button><button class="btn ghost" data-act="dismissPrompt">Оставить как есть</button></div>`;
   if (cur.prompt && cur.prompt.kind === 'core') prompt = `<div class="ban bad"><b>Два упражнения подряд не выполнены</b>Закончи прессом. Тренировка помечена «недовосстановление».
       <button class="btn pri" data-act="toCore">Закончить прессом</button><button class="btn ghost" data-act="coreNo">Продолжить по плану</button></div>`;
+  const wl = wristLv(ses.precheck), grip = isGrip(ex.variant);
+  const wtip = !done && (wl > 0 || ses.precheck.wristFail) ? (isPalm(ex.variant) ? 'Запястье: на кулаках или упорах, кисть прямая.'
+    : grip ? 'Запястье: кисть прямая — костяшки на одной линии с предплечьем. Больнее 3 из 10 — «Запястье болит».' : '') : '';
   wb.innerHTML = `<div class="card">
+    ${wtip ? `<div class="ban info" style="margin-bottom:10px">${esc(wtip)}</div>` : ''}
     ${ex.total ? `<div class="row" style="justify-content:space-between"><span>Набрано <b>${exVol(ex)}</b> из ${ex.total}</span></div><div class="prog"><i style="width:${Math.min(100, exVol(ex) / ex.total * 100)}%"></i></div>` : ''}
     <div class="setrow">${chips}</div>${prompt}
     ${rampNow ? `<div class="ban info"><b>Сначала подводящий подход: ${ex.ramp}${ex.perSide ? ' на каждую ногу' : ''}</b>Вполсилы, медленно и чисто — разогреть суставы и мышцы под это движение, пока они не остыли. Должно быть легко. Потом ${fmtS(CONFIG.testRamp.restAfter)} отдыха и подход на максимум.
@@ -1735,6 +1787,7 @@ function renderWBody(){
       <div class="stepper big"><button class="sb" data-act="val" data-arg="-1" aria-label="Минус">${ic('minus')}</button><div class="sv">${cur.val}<small>${u}</small></div><button class="sb" data-act="val" data-arg="1" aria-label="Плюс">${ic('plus')}</button></div>
       ${ex.dosing !== 'test' ? `<button class="toggle ${cur.assisted ? 'on' : ''}" data-act="assist">${cur.assisted ? '✓ ' : ''}С помощью (резинка / ноги)</button>` : ''}`}
     <div class="row" style="margin-top:10px">${ex.sets.length ? `<button class="btn ghost" data-act="undo">Отменить подход</button>` : ''}
+      ${!done && grip && (wl > 0 || ses.precheck.wristFail) ? `<button class="btn ghost" data-act="wristSkip">Запястье болит</button>` : ''}
       ${!done ? `<button class="btn ghost" data-act="finishEx">${ex.sets.length ? 'Закончить упражнение' : ex.dosing === 'test' ? 'Пропустить упражнение' : 'Пропустить'}</button>` : ''}</div>
   </div>`;
   setBar(done ? `<button class="btn pri" data-act="next">${isLast ? 'Завершить тренировку' : 'Следующее упражнение ' + ic('next')}</button>`
@@ -1783,6 +1836,21 @@ function workoutActs(){
     if (always === null) return;
     applySwap(to, always);
   };
+  ACT.wristSkip = async () => {               // больно в хвате: это и оставшиеся упражнения с хватом — пропуск «по запястью» (не провал)
+    const r = await ask('Запястье болит?', 'Это упражнение и оставшиеся на перекладине и кольцах пропустятся — это не провал, нагрузка не снизится. Пресс в висе заменится прессом без виса.',
+      [{label:'Пропустить', value:true, cls:'pri'}, {label:'Отмена', value:false, cls:'ghost'}]);
+    if (!r) return;
+    const s = ses(), c = cur(); s.precheck.wristFail = true;
+    s.exercises.forEach((e, k) => {
+      if (k < c.exIdx || isComplete(e) || e.forceDone || !isGrip(e.variant)) return;
+      if (k > c.exIdx && !e.sets.length && e.core && s.type !== 'test') {
+        const slot = wristCoreSlot(e.variant, s.precheck), d = dose(slot, slot.base, {kind:s.type, week:s.week, deload:s.deload, tplBlock:s.tplBlock, pc:s.precheck});
+        s.exercises[k] = mkEx(slot, slot.base, d, k); return;
+      }
+      e.skipped = !e.sets.length; e.skipReason = 'wrist'; e.forceDone = true;
+    });
+    save(); nextExercise();
+  };
   ACT.finishEx = () => { const e = ex(); if (!e.sets.length) e.skipped = true; e.forceDone = true; nextExercise(); };
   ACT.next = () => nextExercise();
   ACT.jump = i => { cur().exIdx = +i; cur().prompt = null; cur().val = nextTarget(ex()); cur().assisted = false; save(); renderWorkout(); };
@@ -1820,7 +1888,7 @@ function nextExercise(){
   ex.done = isComplete(ex);
   ex.failed = ex.skipped || ex.below || !ex.done;
   const prev = ses.exercises[i - 1];
-  if (ses.type !== 'test' && ex.failed && prev && prev.failed && !prev.skipReason && !ses.underRecovered) {
+  if (ses.type !== 'test' && ex.failed && !ex.skipReason && prev && prev.failed && !prev.skipReason && !ses.underRecovered) {
     ses.underRecovered = true;
     const ci = ses.exercises.findIndex((e, k) => k > i && e.core);
     if (ci > 0) { cur.prompt = {kind:'core', to:ci}; save(); renderWBody(); return; }
@@ -1978,7 +2046,7 @@ function renderSummary(){
   }
   const exs = ses.exercises.map(e => {
     const vals = e.sets.map((s, i) => (e.dosing === 'test' && e.perSide ? (i ? 'П ' : 'Л ') : '') + (s.reps ?? s.seconds) + (s.assisted ? '*' : '')).join(', ') || '—';
-    const st = e.skipReason === 'core' ? '<span class="mu">пропущено → пресс</span>' : e.skipped ? '<span class="bad">пропущено</span>' : e.done && !e.below ? '<span class="ac">✓</span>' : '<span class="warn">≈</span>';
+    const st = e.skipReason === 'core' ? '<span class="mu">пропущено → пресс</span>' : e.skipReason === 'wrist' ? '<span class="mu">пропущено · запястье</span>' : e.skipped ? '<span class="bad">пропущено</span>' : e.done && !e.below ? '<span class="ac">✓</span>' : '<span class="warn">≈</span>';
     return `<li><div><div>${esc(exName(e.variant))}</div><div class="mu" style="font-size:14px">${vals}${e.unit === 'sec' ? ' с' : ''}${e.replaced.length ? ' · замена: ' + e.replaced.map(r => esc(exName(r.from)) + ' → ' + esc(exName(r.to))).join('; ') : ''}</div></div><div>${st}</div></li>`;
   }).join('');
   app.innerHTML = `<h1>Итог</h1><p class="mu">${esc(sesTitle(ses))} · ${fmtDate(ses.date)}${ses.type !== 'test' ? ` · Блок ${ses.block}, неделя ${ses.week}` : ''}</p>
@@ -1992,7 +2060,8 @@ function renderSummary(){
     ${ses.warmup ? `<p class="mu" style="margin-top:12px">Разминка: ${ses.warmup.skipped ? 'пропущена' : `${ses.warmup.done} из ${ses.warmup.total} пунктов`}</p>` : ''}
     ${tr}<div class="card" style="margin-top:12px"><ul class="list">${exs}</ul><p class="mu" style="font-size:13px">* — с помощью</p></div>
     ${remindersHTML().replace(/<div class="ban info"><b>Взвесься[\s\S]*?<\/div>/, '')}
-    ${ses.exercises.length ? `<div class="card"><h2>Заминка 3–5 мин</h2><ul class="tips">${CONFIG.cooldown.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${ses.precheck && ses.precheck.place === 'street' && ses.precheck.temp < 5 ? '<p class="mu">Холодно — сначала оденься, растяжку можно сделать дома.</p>' : ''}</div>` : ''}
+    ${ses.precheck && (wristLv(ses.precheck) > 0 || ses.precheck.wristFail) ? `<div class="ban info" style="margin-top:12px"><b>Запястье: завтра утром проверь</b>Должно быть не хуже, чем до тренировки (${ses.precheck.wrist ?? 0}/10${ses.precheck.wristFail ? ', больно в висе' : ''}). Хуже — в следующий раз поставь больше 3, тяги уберутся сами. Кисть в сгибание не растягивай.${ses.wristDropped ? ` Сегодня убраны: ${esc(ses.wristDropped.map(exName).join(', '))}.` : ''}</div>` : ''}
+    ${ses.exercises.length ? `<div class="card"><h2>Заминка 3–5 мин</h2><ul class="tips">${CONFIG.cooldown.filter(t => !(ses.precheck && wristOff(ses.precheck) && /^Вис/.test(t))).map(t => `<li>${esc(t)}</li>`).join('')}</ul>${ses.precheck && ses.precheck.place === 'street' && ses.precheck.temp < 5 ? '<p class="mu">Холодно — сначала оденься, растяжку можно сделать дома.</p>' : ''}</div>` : ''}
     <h3>Заметка</h3><textarea id="note" placeholder="Самочувствие, погода, что было тяжело…">${esc(ses.notes)}</textarea>`;
   homeActs();
   setBar(`<button class="btn pri" data-act="saveNote">Сохранить</button>`);
@@ -2125,7 +2194,9 @@ function buildReport(){
     const pc = s.precheck || {};
     const cond = [pc.shift && SHIFT[pc.shift], pc.sleepH != null && `сон ${fmt1(pc.sleepH)} ч`, pc.doms != null && `крепатура ${pc.doms}/10`,
       pc.place === 'home' ? 'дома' : pc.place === 'street' ? `улица ${pc.temp > 0 ? '+' : ''}${pc.temp}°` : pc.weather && ({dry:'сухо', wet:'мокро', ice:'гололёд', home:'дома'}[pc.weather] || pc.weather),
-      pc.ran && pc.place === 'street' && 'бежал до площадки', pc.wet && 'мокрые снаряды'].filter(Boolean).join(', ');
+      pc.ran && pc.place === 'street' && 'бежал до площадки', pc.wet && 'мокрые снаряды',
+      pc.wrist != null && `запястье ${pc.wrist}/10${pc.wristFail ? ', больно в висе — без хвата' : ''}`,
+      s.wristDropped && s.wristDropped.length && `убраны из-за запястья: ${s.wristDropped.map(exName).join(', ')}`].filter(Boolean).join(', ');
     if (s.type === 'rest') { L.push(`### ${s.date} — день отдыха вместо тренировки`, `Условия: ${cond}`, ''); return; }
     L.push(`### ${s.date} — ${sesTitle(s)}${s.type !== 'test' ? ` (блок ${s.block}, неделя ${s.week}${s.deload ? ', разгрузка' : ''})` : ''}`);
     L.push(`- Статус: ${s.status === 'done' ? 'выполнена' : 'частично'}${s.completion != null ? `, план ${s.completion}%` : ''}; время ${s.durationSec ? fmtDur(s.durationSec) : (s.durationMin || 0) + ' мин'}${s.warmup ? `, разминка ${s.warmup.skipped ? 'пропущена' : `${s.warmup.done}/${s.warmup.total} пунктов${s.warmup.sec != null ? ', ' + fmtDur(s.warmup.sec) : ''}`}` : ''}${s.effort != null ? `; тяжесть ${s.effort}% (${effLabel(s.effort)})` : ''}${s.underRecovered ? '; недовосстановление' : ''}.`);
@@ -2134,7 +2205,7 @@ function buildReport(){
     s.exercises.forEach(e => {
       const plan = e.dosing === 'test' ? 'тест на максимум' : e.total ? `сумма ${e.total}, по ${e.perSet}` : `${e.plannedSets}×${e.target}${u(e)}${e.perSide ? ' на ногу' : ''}`;
       const vals = e.sets.map(x => `${setVal(x)}/${x.target}${x.assisted ? '*' : ''}`).join(', ') || '—';
-      const res = e.skipReason === 'core' ? 'пропущено (переход к прессу)' : e.skipped ? 'пропущено' : e.done && !e.below ? 'выполнено' : 'не полностью';
+      const res = e.skipReason === 'core' ? 'пропущено (переход к прессу)' : e.skipReason === 'wrist' ? (e.sets.length ? 'остановлено (боль в запястье)' : 'пропущено (боль в запястье)') : e.skipped ? 'пропущено' : e.done && !e.below ? 'выполнено' : 'не полностью';
       const extra = [e.swappedFrom && `вместо «${exName(e.swappedFrom)}»`, ...e.replaced.map(r => `замена ${exName(r.from)} → ${exName(r.to)} с ${r.atSet + 1}-го подхода`)].filter(Boolean).join('; ');
       L.push(`  - ${exName(e.variant)} [${plan}]: ${vals}${u(e)} — ${res}${extra ? ' (' + extra + ')' : ''}`);
     });
@@ -2344,6 +2415,7 @@ function renderSettings(){
     <h3>Сигналы</h3>${tog('sound', 'Звук в конце отдыха')}${tog('vibration', 'Вибрация в конце отдыха')}
       <button class="btn ghost" data-act="testSig">Проверить сигнал</button>
     <h3>Снаряжение</h3>${tog('hasBand', 'Есть резинка для подтягиваний')}
+    <h3>Самочувствие</h3>${tog('wristWatch', 'Отметка запястья «Перед тренировкой»')}<p class="mu" style="font-size:14px;margin:0 0 8px">Больше 3 из 10 — без перекладины и колец, отжимания на кулаках. Выключи, когда пройдёт.</p>
     <h3>Отдых по умолчанию</h3><div class="card">${restRow('total', 'Подтягивания (сумма)')}${restRow('pct60', 'Базовые (60%)')}${restRow('fixed', 'Фиксированные')}${restRow('hold', 'Удержания')}${restRow('test', 'Тест')}</div>
     <h3>Максимумы (ручная правка)</h3><div class="card">${Object.keys(MAXL).map(maxRow).join('')}</div>
     <h3>Коридор веса, кг</h3><div class="card"><div class="kv" style="align-items:center"><span>От</span><div class="stepper sm"><button class="sb" data-act="cor" data-arg="0|-0.5">${ic('minus')}</button><div class="sv" style="font-size:20px">${fmt1(st.corridor[0])}</div><button class="sb" data-act="cor" data-arg="0|0.5">${ic('plus')}</button></div></div>
