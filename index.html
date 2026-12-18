@@ -238,6 +238,7 @@ const CONFIG = {
   setsLadder: {1:2, 2:3, 3:3, 4:2},             // подходы для pct60 / fixed / hold
   week3RepBonus: 1,                             // +1 повтор к формуле на нед.3
   pct: {factor:0.6, min:3},
+  extraPct: 0.45,                               // ноги/пресс: рабочий подход ≥ 45% максимума из теста
   total: {mult:{1:1.5, 2:2, 3:2.5, 4:1}, perSetMin:2},
   deload: {sets:2, sessionsAfterTest:2},        // нед.4: тест + 2 разгрузочные
   dipSwapBelow: 5,                              // если maxDip < 5 — замена брусьев
@@ -818,6 +819,19 @@ function prevMin(variant){
   }
   return null;
 }
+/* Следующая цель по двойной прогрессии (fixed / hold): 0 — не повышать. */
+function fixedStep(variant){
+  const c = counted();
+  for (let i = c.length-1; i >= 0; i--) {
+    if (c[i].type === 'test') continue;
+    const e = (c[i].exercises || []).find(x => x.variant === variant && x.sets.length);
+    if (!e) continue;
+    const vals = e.sets.filter(st => st.variant === variant && !st.assisted).map(st => st.reps ?? st.seconds ?? 0);
+    const ok = !e.replaced.length && vals.length >= e.plannedSets && vals.every(v => v >= e.target) && effBand(c[i].effort ?? EFF_DEFAULT) <= 3;
+    return ok ? e.target + (e.unit === 'sec' ? 2 : 1) : 0;
+  }
+  return 0;
+}
 function variantOk(id, block){ const e = EXD(id); return !!e && !(e.minBlock && block < e.minBlock) && !(e.needsBand && !S.settings.hasBand); }
 function regressionFor(v, block){ return (CONFIG.regressions[v] || []).find(id => variantOk(id, block)) || null; }
 
@@ -843,6 +857,11 @@ function dose(s, variant, o){
   }
   const r = s.reps || s.sec || EXD(variant).def || [8,12];
   let t = r[0] + bonus; const pv = prevMin(variant); if (pv) t = Math.max(t, pv);
+  // Двойная прогрессия: прошлый раз все подходы на цель и тяжесть не выше «тяжело» → +1 повтор (+2 с) до верха диапазона.
+  // Без этого цель стояла на месте (делаешь ровно цель → цель не растёт → до верха и усложнения не доходит).
+  const up = !deload && !reduce && o.kind !== 'mini' ? fixedStep(variant) : 0; if (up) t = Math.max(t, up);
+  // Ноги и пресс из теста: рабочий подход не меньше ~45% максимума (болгарские 22 → 10, подъём коленей 21 → 9).
+  const tk = CONFIG.test.find(x => x.extra && x.base === variant); if (tk && S.maxes[tk.key]) t = Math.max(t, Math.round(S.maxes[tk.key] * CONFIG.extraPct));
   return {target: clamp(t, r[0], r[1]), sets, rest, range:r};
 }
 function mkEx(s, variant, d, i){
@@ -2169,7 +2188,8 @@ function renderProgress(){
   // 6. тепловая карта
   app.innerHTML = `<h1>Прогресс</h1>
     <div class="card"><details style="margin:0"><summary>Как приложение само меняет нагрузку</summary><ul class="tips">
-      <li>Повторы растут сами: следующая цель — не меньше, чем ты сделал в прошлый раз.</li>
+      <li>Повторы растут сами: следующая цель — не меньше, чем ты сделал в прошлый раз. В упражнениях с диапазоном (выпады, пресс, пайк, удержания): все подходы на цель и тяжесть до 65% — в следующий раз +1 повтор (+2 с), пока не дойдёшь до верха.</li>
+      <li>Ноги и пресс из теста: рабочий подход — не меньше ~45% максимума (в пределах диапазона).</li>
       <li>Верх диапазона во всех подходах 2 тренировки подряд — упражнение усложняется. Если тяжесть была больше 65% («очень» или «предел»), ждёт ещё одну.</li>
       <li>Не выполнил 2 тренировки подряд — максимум −1 или более лёгкий вариант. Мороз и перчатки оба раза — не снижает.</li>
       <li>Дважды подряд «легко» (до 25%) и всё выполнено — следующая тренировка будет тестом, цели вырастут по нему.</li>
@@ -2180,7 +2200,7 @@ function renderProgress(){
     <div class="card"><h2>Статистика</h2>${statsHTML()}
       <div class="col" style="margin-top:12px"><button class="btn pri" data-act="shareRep">Отчёт для нейросети</button><button class="btn" data-act="copyRep">Скопировать отчёт текстом</button></div></div>
     <div class="card"><h2>Максимумы по тестам</h2>${maxChart}</div>
-    ${extraChart ? `<div class="card"><h2>Ноги и пресс по тестам</h2>${extraChart}<p class="mu" style="font-size:13px">Болгарские — повторы на слабую ногу. Контрольные замеры: нагрузку в тренировках не меняют.</p></div>` : ''}
+    ${extraChart ? `<div class="card"><h2>Ноги и пресс по тестам</h2>${extraChart}<p class="mu" style="font-size:13px">Болгарские — повторы на слабую ногу. Задают нижнюю планку рабочего подхода (~45% максимума).</p></div>` : ''}
     <div class="card"><h2>Сумма повторов по неделям</h2>${variants.length ? `<div class="chips" style="margin:8px 0;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${variants.map(v => `<button class="chip ${v === progEx ? 'on' : ''}" data-act="pex" data-arg="${v}">${esc(exName(v))}</button>`).join('')}</div>
       ${barChart(weeks.map(fmtDate).map(s => s.split(' ')[0]), weekly)}<p class="mu" style="font-size:13px">Подписи — понедельник недели.</p>` : '<p class="mu">Пока нет данных.</p>'}</div>
     <div class="card"><h2>Объём по мышцам за неделю</h2><p class="mu" style="font-size:13px">Подходы: основная мышца = 1, вспомогательная = 0,5. Серая метка — прошлая неделя.</p>${mus}</div>
