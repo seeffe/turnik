@@ -1,5 +1,5 @@
-﻿// РћС„Р»Р°Р№РЅ-РєСЌС€: РїРѕСЃР»Рµ РїРµСЂРІРѕР№ Р·Р°РіСЂСѓР·РєРё РїСЂРёР»РѕР¶РµРЅРёРµ СЂР°Р±РѕС‚Р°РµС‚ Р±РµР· СЃРµС‚Рё.
-const CACHE = 'turnik-v15';
+// Офлайн-кэш: после первой загрузки приложение работает без сети.
+const CACHE = 'turnik-v16';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -7,7 +7,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-// РЎРЅР°С‡Р°Р»Р° СЃРµС‚СЊ (С‡С‚РѕР±С‹ РїРѕРґС‚СЏРіРёРІР°Р»РёСЃСЊ РѕР±РЅРѕРІР»РµРЅРёСЏ), РїСЂРё РµС‘ РѕС‚СЃСѓС‚СЃС‚РІРёРё вЂ” РєСЌС€.
+// Сначала сеть (чтобы подтягивались обновления), при её отсутствии — кэш.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(

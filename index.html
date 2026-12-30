@@ -101,6 +101,11 @@ ol.cues li{margin:5px 0}
 .alt{display:block;width:100%;text-align:left;background:var(--s2);border:1px solid var(--s3);border-radius:14px;padding:12px 14px;margin-bottom:8px;color:var(--tx);font:600 16px/1.3 var(--ff);min-height:56px}
 .alt small{display:block;color:var(--mu);font-weight:400;font-size:13px;margin-top:2px}
 #modal .mbox{max-height:88vh;overflow-y:auto}
+.domsb{margin:0 0 12px}.domsb b{color:var(--ac)}
+.dgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.dgrid button{min-height:52px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:700 19px/1 var(--ff)}
+.dgrid button.on{background:var(--acb);border-color:var(--ac);color:var(--ac)}
+.deff{margin:14px 0;min-height:44px;font-size:15px}
 .clock{flex:0 0 auto;font-variant-numeric:tabular-nums;background:var(--s2);border:1px solid var(--s3);border-radius:12px;padding:6px 10px;font-weight:700;font-size:17px;line-height:1.2;text-align:center}
 .clock small{display:block;font-size:11px;font-weight:500;color:var(--mu)}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -233,7 +238,7 @@ textarea{min-height:96px;resize:vertical}
    КОНФИГ ПРОГРАММЫ — правь здесь
    ===================================================================== */
 const CONFIG = {
-  schemaVersion: 5,
+  schemaVersion: 6,
   perWeek: 3,                                   // тренировок в «неделе» блока
   setsLadder: {1:2, 2:3, 3:3, 4:2},             // подходы для pct60 / fixed / hold
   week3RepBonus: 1,                             // +1 повтор к формуле на нед.3
@@ -316,7 +321,7 @@ const CONFIG = {
     {base:'squat', dosing:'fixed', reps:[15,15]},
     {base:'hollow', dosing:'hold', sec:[15,30], core:true}
   ],
-  lungeSwap: {base:'squat', dosing:'fixed', reps:[15,15]},   // крепатура 4–6
+  lungeSwap: {base:'squat', dosing:'fixed', reps:[15,15], domsSwap:true},   // крепатура 4–6
 
   regressions: {
     pullup: ['pullup_band','pullup_feet','aus_row'],
@@ -725,7 +730,8 @@ function migrate(s){
     v = 4;
   }
   if (v < 5) { v = 5; }   // v5: отметка запястья — precheck.wrist (0–10), precheck.wristFail, у упражнений skipReason 'wrist', settings.wristWatch
-  // будущие миграции: if (v < 6) { ...; v = 6; }
+  if (v < 6) { v = 6; }   // v6: крепатура меняется по ходу — precheck.domsAt ('arms'|'legs'|'all'), precheck.domsStart (что стояло сначала), у упражнений full/orig, skipReason 'doms'
+  // будущие миграции: if (v < 7) { ...; v = 7; }
   s.settings = Object.assign({}, f.settings, s.settings);
   s.settings.rest = Object.assign({}, f.settings.rest, s.settings.rest);
   s.settings.variantOverrides = s.settings.variantOverrides || {};
@@ -760,7 +766,7 @@ function cloudSoon(){
 }
 function cloudSummary(){
   return S.sessions.filter(s => s.type !== 'rest').map(s => ({date:s.date, title:sesTitle(s), type:s.type, status:s.status,
-    min:s.durationMin || 0, effort:s.effort ?? null, wrist:s.precheck && s.precheck.wrist != null ? +s.precheck.wrist : null, wristFail:!!(s.precheck && s.precheck.wristFail), rpe:s.effort != null ? effBand(s.effort) : null, completion:s.completion ?? null,
+    min:s.durationMin || 0, effort:s.effort ?? null, doms:s.precheck && s.precheck.doms != null ? +s.precheck.doms : null, domsAt:(s.precheck && s.precheck.domsAt) || null, wrist:s.precheck && s.precheck.wrist != null ? +s.precheck.wrist : null, wristFail:!!(s.precheck && s.precheck.wristFail), rpe:s.effort != null ? effBand(s.effort) : null, completion:s.completion ?? null,
     ex:(s.exercises || []).filter(e => e.sets && e.sets.length).map(e => ({name:exName(e.sets[0].variant || e.variant), unit:e.unit || '', vals:e.sets.map(st => st.reps ?? st.seconds ?? 0)}))}));
 }
 async function cloudPush(manual){
@@ -850,11 +856,24 @@ function wristCoreSlot(variant, pc){
 function lastWrist(){ for (let i = S.sessions.length - 1; i >= 0; i--) { const p = S.sessions[i].precheck; if (p && p.wrist != null) return {v:+p.wrist, fail:!!p.wristFail, date:S.sessions[i].date}; } return null; }
 function regressionFor(v, block){ return (CONFIG.regressions[v] || []).find(id => variantOk(id, block)) || null; }
 
+/* Крепатура. domsAt — где болит: 'arms' (руки, плечи, спина), 'legs', 'all' (и если не отмечено).
+   4–6 — минус подход у упражнений на эту зону (выпады → приседания), 7+ — отдых: до первого подхода день отдыха, позже пропуск этой зоны. */
+const DOMS_AT = {arms:'руки и верх', legs:'ноги', all:'везде'};
+const isLegEx = id => { const e = EXD(id); return !!e && ['squat','lunge','bulg'].includes(e.poses); };
+const isLungeEx = id => { const e = EXD(id); return !!e && ['lunge','bulg'].includes(e.poses); };
+function domsHits(id, pc){
+  const at = pc.domsAt || 'all', e = EXD(id); if (at === 'all' || !e) return true;
+  if (at === 'legs') return isLegEx(id);
+  return !isLegEx(id) && (isPalm(id) || (e.equip || []).some(q => ['bar','ring','pbar'].includes(q.t)));
+}
+const domsCut = (id, pc) => !!pc && pc.doms >= CONFIG.precheck.domsReduce && pc.doms < CONFIG.precheck.domsRest && domsHits(id, pc);
+const domsText = pc => `${pc.doms}/10${pc.doms > 0 && pc.domsAt && pc.domsAt !== 'all' ? ' · ' + DOMS_AT[pc.domsAt] : ''}`;
+
 function dose(s, variant, o){
   const w = o.week, deload = !!o.deload, rest = S.settings.rest[s.dosing] || 90;
   let sets = deload ? CONFIG.deload.sets : CONFIG.setsLadder[w];
   if (o.kind === 'mini') sets = CONFIG.mini.sets;
-  const reduce = (o.pc && o.pc.doms >= CONFIG.precheck.domsReduce && o.pc.doms < CONFIG.precheck.domsRest) || !!o.easy;
+  const reduce = domsCut(variant, o.pc) || !!o.easy, full = reduce && !o.easy ? {sets, total:null} : null;   // full — сколько было бы без крепатуры (если оценку потом снизят)
   if (reduce) sets = Math.max(1, sets - 1);
   const bonus = (w === 3 && !deload) ? CONFIG.week3RepBonus : 0;
   if (s.dosing === 'total') {
@@ -862,13 +881,14 @@ function dose(s, variant, o){
     const perSet = Math.max(CONFIG.total.perSetMin, Math.floor(m / 2));
     let total = Math.round(m * CONFIG.total.mult[deload ? 4 : w]);
     if (o.kind === 'mini') total = Math.min(total, perSet * CONFIG.mini.sets);
-    if (reduce) total = Math.max(perSet, total - perSet);
     total = Math.max(total, perSet);
-    return {total, perSet, target:perSet, sets:Math.ceil(total / perSet), rest};
+    if (full) full.total = total;
+    if (reduce) total = Math.max(perSet, total - perSet);
+    return {total, perSet, target:perSet, sets:Math.ceil(total / perSet), rest, full};
   }
   if (s.dosing === 'pct60') {
     const m = S.maxes[s.from] || 0;
-    return {target: Math.max(CONFIG.pct.min, Math.floor(m * CONFIG.pct.factor) + bonus), sets, rest};
+    return {target: Math.max(CONFIG.pct.min, Math.floor(m * CONFIG.pct.factor) + bonus), sets, rest, full};
   }
   const r = s.reps || s.sec || EXD(variant).def || [8,12];
   let t = r[0] + bonus; const pv = prevMin(variant); if (pv) t = Math.max(t, pv);
@@ -877,14 +897,14 @@ function dose(s, variant, o){
   const up = !deload && !reduce && o.kind !== 'mini' ? fixedStep(variant) : 0; if (up) t = Math.max(t, up);
   // Ноги и пресс из теста: рабочий подход не меньше ~45% максимума (болгарские 22 → 10, подъём коленей 21 → 9).
   const tk = CONFIG.test.find(x => x.extra && x.base === variant); if (tk && S.maxes[tk.key]) t = Math.max(t, Math.round(S.maxes[tk.key] * CONFIG.extraPct));
-  return {target: clamp(t, r[0], r[1]), sets, rest, range:r};
+  return {target: clamp(t, r[0], r[1]), sets, rest, range:r, full};
 }
 function mkEx(s, variant, d, i){
   const e = EXD(variant);
   return { id:'e'+i+'_'+variant, base:s.base, variant, dosing: e.unit === 'sec' ? 'hold' : s.dosing, from:s.from || null,
     unit:e.unit, perSide:!!e.perSide, range:d.range || null, plannedSets:d.sets, target:d.target,
     total:d.total || null, perSet:d.perSet || null, rest:d.rest, core:!!s.core, swappedFrom:s.swappedFrom || null,
-    sets:[], replaced:[], below:false, skipped:false, done:false };
+    ...(d.full ? {full:d.full} : {}), ...(s.domsSwap ? {domsSwap:true} : {}), sets:[], replaced:[], below:false, skipped:false, done:false };
 }
 function planExercises(o){
   let slots = o.kind === 'home' ? CONFIG.home.slice() : CONFIG.blocks[o.tplBlock][o.plan].slice();
@@ -894,8 +914,7 @@ function planExercises(o){
     if (s.swapBelow && (S.maxes[s.swapBelow.key] || 0) < CONFIG.dipSwapBelow) s.swapBelow.use.forEach(u => list.push({...u, swappedFrom:s.base}));
     else list.push(s);
   });
-  const reduce = o.pc && o.pc.doms >= CONFIG.precheck.domsReduce && o.pc.doms < CONFIG.precheck.domsRest;
-  if (reduce) list = list.map(s => s.lunge ? {...CONFIG.lungeSwap, swappedFrom:s.base} : s);
+  list = list.map(s => s.lunge && domsCut(s.base, o.pc) ? {...CONFIG.lungeSwap, swappedFrom:s.base} : s);
   const seen = new Set(); list = list.filter(s => !seen.has(s.base) && seen.add(s.base));
   return list.map((s, i) => {
     let variant = S.settings.variantOverrides[s.base];
@@ -910,6 +929,7 @@ function planExercises(o){
       if (!s.core) { if (o.dropped) o.dropped.push(variant); return null; }
       s = wristCoreSlot(variant, o.pc); variant = s.base;
     }
+    if (isLungeEx(variant) && domsCut(variant, o.pc)) { s = {...CONFIG.lungeSwap, swappedFrom:s.swappedFrom || variant}; variant = s.base; }   // приседания, усложнённые до выпадов, при крепатуре — снова приседания
     const d = dose(s, variant, o);
     if (o.tplBlock >= 2 && variant === 'pushup' && s.dosing === 'pct60' && d.target >= CONFIG.decline.atReps) {
       variant = 'pushup_decline'; d.target = Math.max(CONFIG.pct.min, Math.floor(d.target * CONFIG.decline.factor));
@@ -968,7 +988,7 @@ function decide(pc, c){
   let kind = 'train';
   if (!street) { kind = 'home'; notes.push('Дома: отжимания, выпады, приседания, лодочка.'); }
   if (pc.sleepH < P.sleepMini) { if (kind === 'train') kind = 'mini'; notes.push('Сон < 6 ч: мини-версия, 2 подхода (~25 мин).'); }
-  if (pc.doms >= P.domsReduce) notes.push('Крепатура 4–6: −1 подход у всех упражнений, выпады → приседания.');
+  if (pc.doms >= P.domsReduce) notes.push(`Крепатура 4–6: −1 подход ${{arms:'у упражнений на руки, спину и грудь, ноги по плану', legs:'на ноги, выпады → приседания, верх по плану'}[pc.domsAt] || 'у всех упражнений, выпады → приседания'}.`);
   if (kind === 'train' && pc.doms < P.domsReduce && !woff) notes.unshift('Полная версия.');
   return {kind, notes};
 }
@@ -1039,7 +1059,7 @@ function newSession(kind, pc, c){
   const ses = { id:'s'+uid(), date:ymd(), startedAt:Date.now(),
     type: kind === 'test' ? 'test' : kind === 'home' ? 'home' : kind === 'mini' ? 'mini' : plan,
     plan: kind === 'test' ? null : plan, block:c.block, week:c.week, tplBlock:c.tplBlock, deload:!!c.deload,
-    precheck:{...pc}, exercises:[], status:'in_progress', notes:'', underRecovered:false };
+    precheck:{...pc}, ...(S.flags.easyNext ? {easy:true} : {}), exercises:[], status:'in_progress', notes:'', underRecovered:false };
   const dropped = [];
   ses.exercises = kind === 'test' ? testExercises()
     : planExercises({plan, kind, week:c.week, deload:c.deload, tplBlock:c.tplBlock, pc, easy:S.flags.easyNext, dropped});
@@ -1062,7 +1082,8 @@ function targetText(ex){
   return `${ex.plannedSets} × ${ex.target}${u}${side}${rng}`;
 }
 function completion(ses){
-  const parts = ses.exercises.filter(e => e.skipReason !== 'core' && e.skipReason !== 'wrist').map(e => {
+  const own = ses.exercises.filter(e => !['core', 'wrist', 'doms'].includes(e.skipReason));
+  const parts = (own.length ? own : ses.exercises).map(e => {
     const plan = e.total || e.plannedSets * e.target;
     return plan ? Math.min(1, exVol(e) / plan) : 1;
   });
@@ -1334,6 +1355,7 @@ function showRest(){
   const nextLbl = !nextEx ? 'Завершение' : nextEx !== ex ? `Далее: ${exName(nextEx.variant)}${nextEx.ramp && !nextEx.rampDone ? ' · сначала подводящий' : ''}`
     : ex.dosing === 'test' ? `${ex.perSide ? (ex.sets.length ? 'Правая нога' : 'Левая нога') : 'На максимум'} · ${exName(ex.variant)}` : `Подход ${ex.sets.length + 1} · ${exName(ex.variant)}`;
   ov.innerHTML = `<div class="mu" style="text-align:center;font-size:18px;margin-top:20px">Отдых · тренировка идёт <b data-clock style="color:var(--tx)">${fmtDur((Date.now() - ses.startedAt) / 1000)}</b></div>
+    <div style="text-align:center;margin-top:12px">${domsBtn(ses.precheck)}</div>
     <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px">
       <div class="rest-t" id="restT">0:00</div>
       <div class="prog" style="height:16px"><i id="restP" style="width:0"></i></div>
@@ -1550,7 +1572,7 @@ function renderPrecheck(){
   const D = S.settings.pc;
   if (!PC) { const l = S.sessions[S.sessions.length - 1];
     const lw = lastWrist();
-    PC = {shift:(l && l.precheck && l.precheck.shift) || 'off', sleepH:7, doms:0, place:D.place, temp:D.temp, ran:D.ran, wet:false, wrist:lw ? lw.v : 0}; }
+    PC = {shift:(l && l.precheck && l.precheck.shift) || 'off', sleepH:7, doms:0, domsAt:'all', place:D.place, temp:D.temp, ran:D.ran, wet:false, wrist:lw ? lw.v : 0}; }
   PC.weather = PC.place === 'home' ? 'home' : PC.wet ? 'wet' : 'dry';
   const c = cycle(), d = decide(PC, c), street = PC.place !== 'home';
   const seg = (key, opts, cls = '') => `<div class="seg ${cls}" style="--n:${opts.length}">${opts.map(([v, l, sub]) => `<button class="${PC[key] === v ? 'on' : ''}" data-act="pc" data-arg="${key}|${v}">${l}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
@@ -1562,7 +1584,9 @@ function renderPrecheck(){
   app.innerHTML = `<div class="whead"><button class="iconb" data-act="back" aria-label="Назад">${ic('back')}</button><div class="t">Перед тренировкой</div></div>
     <div class="q"><div class="q-h"><b>Смена сегодня</b></div>${seg('shift', [['s1','1-я','6–14'],['s2','2-я','14–22'],['night','Ночная','22–6'],['off','Выходной'],['study','Учёба']], 's5')}</div>
     <div class="q"><div class="q-h"><b>Сон</b><span>${PC.sleepH < CONFIG.precheck.sleepMini ? 'маловато' : 'норма'}</span></div>${step('sleepH', 0.5, fmt1(PC.sleepH), 'часов')}</div>
-    <div class="q"><div class="q-h"><b>Крепатура</b><span>0 — нет, 10 — сильная</span></div>${step('doms', 1, PC.doms, PC.doms <= 3 ? 'норма' : PC.doms <= 6 ? 'умеренная' : 'сильная')}</div>
+    <div class="q"><div class="q-h"><b>Крепатура</b><span>0 — нет, 10 — сильная</span></div>${step('doms', 1, PC.doms, PC.doms <= 3 ? 'норма' : PC.doms <= 6 ? 'умеренная' : 'сильная')}
+      ${PC.doms > 0 ? `<div style="margin-top:8px">${seg('domsAt', [['arms','Руки и верх'],['legs','Ноги'],['all','Везде']])}</div>` : ''}
+      <p class="mu" style="font-size:14px;margin:6px 0 0">Ошибся — поправишь на разминке или по ходу тренировки.</p></div>
     ${S.settings.wristWatch ? (() => { const lw = lastWrist(), w = PC.wrist || 0;
       const hint = w === 0 && lw && (lw.v > 0 || lw.fail) ? '<p class="mu" style="font-size:14px;margin:6px 0 0">Не болит? Когда не болит и в быту — начни укрепление в «Режиме» (изометрия, потом бутылка).</p>' : '';
       return `<div class="q"><div class="q-h"><b>Запястье</b><span>${lw ? `прошлый раз ${lw.fail ? 'больно в висе' : lw.v + '/10'}` : '0 — не болит, 10 — сильно'}</span></div>${step('wrist', 1, w, w === 0 ? 'не болит' : w <= CONFIG.wrist.limit ? 'терпимо' : 'щадим')}${hint}</div>`; })() : ''}
@@ -1579,19 +1603,117 @@ function renderPrecheck(){
   ACT.go = () => {
     S.settings.pc = {place:PC.place, temp:PC.temp, ran:PC.ran};
     if (d.kind === 'rest') {
-      S.sessions.push({id:'s'+uid(), date:ymd(), startedAt:Date.now(), type:'rest', plan:null, block:c.block, week:c.week, precheck:{...PC}, exercises:[], durationMin:0, status:'skipped', notes:''});
-      save(); PC = null; go('rest'); return;
+      pushRestDay(PC, c); save(); PC = null; go('rest'); return;
     }
     const ses = newSession(d.kind, PC, c);
     S.current = {session:ses, exIdx:0, val:nextTarget(ses.exercises[0]), assisted:false, prompt:null, restEndsAt:null, phase:'warmup', warm:buildWarmup(PC, ses)};
     save(); PC = null; Wake.on(); go('workout');
   };
 }
+function pushRestDay(pc, c){
+  S.sessions.push({id:'s'+uid(), date:ymd(), startedAt:Date.now(), type:'rest', plan:null, block:c.block, week:c.week, precheck:{...pc}, exercises:[], durationMin:0, status:'skipped', notes:''});
+}
 function renderRestDay(){
   app.innerHTML = `<h1>Сегодня отдых</h1><div class="card"><p style="font-size:20px">20–30 минут спокойной ходьбы.</p>
     <p class="mu">Тренировка перенесена. Ротация A/B не сдвинулась — в следующий раз будет та же тренировка.</p></div>`;
   setBar(`<button class="btn pri" data-act="home">Понятно</button>`);
   ACT.home = () => go('home');
+}
+
+/* ---------- Крепатура по ходу тренировки ----------
+   Оценку можно поменять в разминке, в тренировке, во время отдыха и в «Итоге» (там — только запись). Сделанные подходы не трогаем,
+   пересчитываются оставшиеся. full — план упражнения без скидки, orig — упражнение до замены выпадов: по ним всё возвращается, если оценку снизить. */
+const domsBtn = pc => `<button class="chip domsb" data-act="doms">Крепатура <b>${domsText(pc)}</b> · изменить</button>`;
+const noSets = ses => !ses.exercises.some(e => e.sets.length);
+function domsReplan(ses){
+  const pc = ses.precheck, rest = pc.doms >= CONFIG.precheck.domsRest;
+  ses.exercises.forEach((e, k) => {
+    if (e.skipReason === 'doms') { e.skipReason = null; e.forceDone = false; e.skipped = false; e.done = false; }
+    if (e.done || e.forceDone || e.skipped) return;                     // уже закончено — не трогаем
+    if (e.orig && !e.sets.length) e = ses.exercises[k] = e.orig;
+    if (e.full) { e.plannedSets = e.full.sets; e.total = e.full.total; delete e.full; }
+    if (isComplete(e)) return;
+    if (rest) { if (domsHits(e.variant, pc)) { e.skipped = !e.sets.length; e.skipReason = 'doms'; e.forceDone = true; } return; }
+    if (e.dosing === 'test' || ses.easy || !domsCut(e.variant, pc)) return;
+    const sw = CONFIG.lungeSwap;
+    if (isLungeEx(e.variant) && !e.sets.length && !ses.exercises.some(x => x !== e && x.variant === sw.base)) {
+      const slot = {...sw, swappedFrom:e.variant};
+      ses.exercises[k] = {...mkEx(slot, sw.base, dose(slot, sw.base, {kind:ses.type, week:ses.week, deload:ses.deload, tplBlock:ses.tplBlock, pc}), k), orig:e}; return;
+    }
+    e.full = {sets:e.plannedSets, total:e.total || null};
+    if (e.total) { e.total = Math.max(e.perSet, e.total - e.perSet); e.plannedSets = Math.ceil(e.total / e.perSet); }
+    else e.plannedSets = Math.max(1, e.plannedSets - 1);
+  });
+}
+/* Разминка ещё идёт: тренировку собираем заново по новой отметке, выполненные пункты и таймер сохраняем. */
+function rebuildInWarmup(pc){
+  const cur = S.current, s = cur.session, w = cur.warm, at = w.items[w.idx], c = cycle(), ns = newSession(decide(pc, c).kind, pc, c);
+  ns.id = s.id; ns.date = s.date; ns.startedAt = s.startedAt;
+  const nw = buildWarmup(ns.precheck, ns); nw.items.forEach(i => { if (w.done[i.id]) nw.done[i.id] = true; });
+  const same = at ? nw.items.findIndex(i => i.id === at.id) : nw.items.length, k = nw.items.findIndex(i => !nw.done[i.id]);
+  nw.idx = same >= 0 ? same : k < 0 ? nw.items.length : k;
+  if (at && same >= 0) { nw.run = w.run; nw.left = w.left; }
+  cur.session = ns; cur.warm = nw; cur.exIdx = 0; cur.val = nextTarget(ns.exercises[0]); cur.prompt = null;
+}
+function domsEffect(ses, pc, mode){                                     // что изменится — до нажатия «Применить»
+  if (mode === 'done') return 'Исправится только запись, подходы и план не меняются.';
+  if (pc.doms >= CONFIG.precheck.domsRest && noSets(ses)) return 'Крепатура 7+: сегодня лучше отдых. Запишу день отдыха, эта тренировка останется следующей.';
+  let after;
+  if (mode === 'warm') after = newSession(decide(pc, cycle()).kind, pc, cycle());
+  else { after = clone(ses); after.precheck = {...pc}; domsReplan(after); }
+  const setsOf = e => { const n = plannedSetsOf(e); return `${n} ${plural(n, 'подход', 'подхода', 'подходов')}`; };
+  const out = [];
+  after.exercises.forEach((e, k) => { const o = ses.exercises[k]; if (!o) return;
+    if (e.skipReason === 'doms' && o.skipReason !== 'doms') out.push(`${exName(e.variant)}: ${e.sets.length ? 'остальные подходы пропустятся' : 'пропустится'}`);
+    else if (e.variant !== o.variant) out.push(`${exName(o.variant)} → ${exName(e.variant)}, ${setsOf(e)}`);
+    else if (o.skipReason === 'doms' && e.skipReason !== 'doms') out.push(`${exName(e.variant)}: вернётся, ${setsOf(e)}`);
+    else if (plannedSetsOf(e) !== plannedSetsOf(o)) out.push(`${exName(e.variant)}: ${plannedSetsOf(o)} → ${setsOf(e)}`); });
+  if (!out.length) return ses.type === 'test' && pc.doms >= CONFIG.precheck.domsReduce ? 'План теста не меняется, но результат может быть занижен.' : 'План не меняется, исправится запись.';
+  const ends = mode === 'main' && after.exercises.every(e => isComplete(e) || e.skipped || e.forceDone) && after.exercises.some(e => e.skipReason === 'doms');
+  return `<b>Изменится:</b><br>${out.map(esc).join('<br>')}${ends ? '<br><br>Больше ничего не остаётся — тренировка завершится. Нагрузка из-за этого не снизится.' : out.some(x => /пропуст/.test(x)) ? '<br><br>Это не провал, нагрузка не снизится.' : ''}`;
+}
+function askDoms(ses, mode){
+  return new Promise(res => {
+    const m = $('#modal'), box = m.querySelector('.mbox'), old = ses.precheck, pc = {...old, doms:old.doms || 0, domsAt:old.domsAt || 'all'};
+    const close = v => { m.classList.remove('show'); res(v); };
+    const draw = () => {
+      const restDay = mode !== 'done' && pc.doms >= CONFIG.precheck.domsRest && noSets(ses);
+      box.innerHTML = `<h2>Крепатура</h2><p class="mu">0 — нет, 4–6 — умеренная, 7 и больше — сильная</p>
+        <div class="dgrid">${[...Array(11).keys()].map(n => `<button class="${pc.doms === n ? 'on' : ''}" data-d="${n}">${n}</button>`).join('')}</div>
+        ${pc.doms > 0 ? `<div class="seg" style="--n:3;margin-top:10px">${[['arms','Руки и верх'],['legs','Ноги'],['all','Везде']].map(([v, l]) => `<button class="${pc.domsAt === v ? 'on' : ''}" data-z="${v}">${l}</button>`).join('')}</div>` : ''}
+        <p class="deff">${domsEffect(ses, pc, mode)}</p>
+        <div class="col"><button class="btn pri" data-ok="1">${restDay ? 'Записать день отдыха' : mode === 'done' ? 'Исправить' : 'Применить'}</button><button class="btn ghost" data-ok="0">Отмена</button></div>`;
+    };
+    draw(); m.classList.add('show');
+    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.d != null) { pc.doms = +d.d; draw(); } else if (d.z) { pc.domsAt = d.z; draw(); } else if (d.ok) close(d.ok === '1' ? pc : null); };
+    m.onclick = e => { if (e.target === m) close(null); };
+  });
+}
+async function changeDoms(){                                            // во время разминки, подходов и отдыха
+  const cur = S.current; if (!cur) return;
+  const mode = cur.phase === 'warmup' ? 'warm' : 'main', old = cur.session.precheck;
+  const pc = await askDoms(cur.session, mode);
+  if (!pc || S.current !== cur || (cur.phase === 'warmup' ? 'warm' : 'main') !== mode) return;
+  if (pc.doms === (old.doms || 0) && pc.domsAt === (old.domsAt || 'all')) return;
+  if (old.domsStart == null && pc.doms !== old.doms) pc.domsStart = old.doms || 0;
+  const ses = cur.session;
+  if (pc.doms >= CONFIG.precheck.domsRest && noSets(ses)) {
+    clearInterval(warmIv); endRest(false); Wake.off(); S.current = null; pushRestDay(pc, cycle()); save(); clockTick(); go('rest'); return;
+  }
+  if (mode === 'warm') { rebuildInWarmup(pc); save(); renderWarmup(); toast('Крепатура исправлена'); return; }
+  const was = isComplete(ses.exercises[cur.exIdx]);
+  ses.precheck = pc; domsReplan(ses); cur.prompt = null;
+  const e = ses.exercises[cur.exIdx]; toast('Крепатура исправлена');
+  if (e.skipped || e.forceDone) advance(cur.exIdx);
+  else if (!was && isComplete(e) && ses.exercises.some(x => !isComplete(x) && !x.skipped && !x.forceDone)) nextExercise();   // подход срезан, это упражнение уже закрыто
+  else { if (!isComplete(e)) cur.val = nextTarget(e); save(); renderWorkout(); }
+}
+async function fixDoms(ses){                                            // «Итог» и история: только запись
+  const old = ses.precheck, pc = await askDoms(ses, 'done'); if (!pc) return;
+  const n = $('#note'); if (n) ses.notes = n.value.slice(0, 2000);
+  if (old.domsStart == null && pc.doms !== old.doms) pc.domsStart = old.doms || 0;
+  ses.precheck = pc; save(); toast('Крепатура исправлена'); renderSummary();
 }
 
 /* ---------- Тренировка ---------- */
@@ -1622,7 +1744,7 @@ function renderWarmup(){
   const n = w.items.length, it = w.items[w.idx], doneN = w.items.filter(i => w.done[i.id]).length;
   const head = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
       <div class="t">Разминка <span class="mu">${it ? `${w.idx + 1} из ${n}` : 'готова'}</span></div>${clockHTML()}</div>
-    <div class="wseg">${w.items.map((x, i) => `<i class="${w.done[x.id] ? 'done' : ''}${i === w.idx ? ' cur' : ''}"></i>`).join('')}</div>`;
+    <div class="wseg">${w.items.map((x, i) => `<i class="${w.done[x.id] ? 'done' : ''}${i === w.idx ? ' cur' : ''}"></i>`).join('')}</div>${domsBtn(cur.session.precheck)}`;
   const list = `<details class="wlist"${it ? '' : ' open'}><summary>${ic('list')}Весь план · ${doneN} из ${n} · ~${w.min} мин</summary>
       ${w.items.map((x, i) => `<div class="wu ${w.done[x.id] ? 'on' : ''}${i === w.idx ? ' cur' : ''}" data-act="wjump" data-arg="${i}" role="button">
         <span class="box" data-act="wtog" data-arg="${x.id}" role="checkbox" aria-checked="${!!w.done[x.id]}">${ic('check')}</span>
@@ -1732,8 +1854,9 @@ function applySwap(to, always){
   ex.variant = to; ex.perSide = !!e.perSide;
   if (e.unit !== ex.unit) {
     if (ex.total) { ex.plannedSets = plannedSetsOf(ex); ex.total = null; ex.perSet = null; }
-    ex.unit = e.unit; ex.dosing = e.unit === 'sec' ? 'hold' : 'fixed'; ex.range = e.def || null; ex.target = e.def ? e.def[0] : ex.target;
+    delete ex.full; ex.unit = e.unit; ex.dosing = e.unit === 'sec' ? 'hold' : 'fixed'; ex.range = e.def || null; ex.target = e.def ? e.def[0] : ex.target;
   } else if (ex.dosing === 'fixed' && e.def) { ex.range = e.def; ex.target = clamp(ex.target, e.def[0], e.def[1]); }
+  delete ex.orig;
   cur.prompt = null; cur.val = nextTarget(ex); save(); toast(always ? 'Замена сохранена и для следующих тренировок' : 'Заменено на сегодня'); renderWorkout();
 }
 function renderWorkout(){
@@ -1746,7 +1869,7 @@ function renderWorkout(){
   const repl = ex.replaced.length ? `<p class="warn">Замена: ${ex.replaced.map(r => `${esc(exName(r.from))} → ${esc(exName(r.to))} с ${r.atSet + 1}-го подхода`).join('; ')}</p>` : '';
   app.innerHTML = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
       <div class="t">${esc(sesTitle(ses))}${ses.type !== 'test' ? ` · Б${ses.block} · Н${ses.week}` : ''} <span class="mu">${cur.exIdx + 1}/${ses.exercises.length}</span></div>${clockHTML()}</div>
-    <div class="dots">${dots}</div>
+    <div class="dots">${dots}</div>${domsBtn(ses.precheck)}
     <h2>${esc(exName(ex.variant))}</h2><p class="mu" style="margin-top:0">${ex.dosing === 'test' ? 'Максимум повторов, чистая техника' : esc(targetText(ex))}${ex.swappedFrom ? ` · вместо: ${esc(exName(ex.swappedFrom))}` : ''}</p>
     ${ses.type !== 'test' && altsFor(ex, ses).length ? `<button class="btn ghost" data-act="swap" style="margin:0 0 12px">${ic('swap')}Заменить упражнение</button>` : ''}
     ${repl}${hint}
@@ -1797,6 +1920,7 @@ function renderWBody(){
 }
 function workoutActs(){
   const cur = () => S.current, ses = () => S.current.session, ex = () => ses().exercises[cur().exIdx];
+  ACT.doms = changeDoms;
   ACT.val = d => { const c = cur(); const step = ex().unit === 'sec' ? 5 : 1; c.val = Math.max(0, c.val + (+d) * step); renderWBody(); };
   ACT.assist = () => { cur().assisted = !cur().assisted; renderWBody(); };
   ACT.doneSet = () => {
@@ -1933,7 +2057,7 @@ function finishSession(){
     ses.testResult = {...(ses.testResult || {}), before, after, measured, ...(rec.sides ? {sides:rec.sides} : {})};
   } else {
     ses.exercises.forEach(e => {        // верх диапазона во всех подходах (fixed — повторы, hold — секунды)
-      if (!['fixed', 'hold'].includes(e.dosing) || !e.range || !e.done || e.replaced.length) return;
+      if (!['fixed', 'hold'].includes(e.dosing) || !e.range || !e.done || e.replaced.length || e.domsSwap) return;   // приседания вместо выпадов из-за крепатуры — не повод усложнять
       e.top = e.sets.length >= e.plannedSets && e.sets.every(st => (st.reps ?? st.seconds ?? 0) >= e.range[1] && !st.assisted);
     });
     S.flags.easyNext = false;          // облегчённая тренировка использована
@@ -1975,7 +2099,7 @@ function autoAdjust(ses){
         else add(`Усложнил: ${exName(e.variant)} → ${exName(to)}. Верх диапазона 2 тренировки подряд.`, setVariant(e.base, to));
       }
     }
-    if (e.failed && !e.skipReason) {                     // 2. провал 2 раза подряд
+    if (e.failed && !e.skipReason && !e.domsSwap) {                     // 2. провал 2 раза подряд
       const p = prevOf(x => x.base === e.base);
       if (p && p.s.type !== 'test' && p.e.failed && !p.e.skipReason && !p.e.adjFail) {   // тест цепочку провалов не продолжает
         e.adjFail = true;
@@ -1989,7 +2113,7 @@ function autoAdjust(ses){
     }
   });
   const pv = prior[prior.length - 1];                    // 3. легко 2 раза подряд
-  if (rpe === 1 && ses.completion >= 100 && pv && pv.type !== 'test' && pv.effort != null && effBand(pv.effort) === 1 && pv.completion >= 100 && !S.flags.forceTest && cycle().next !== 'test') {
+  if (rpe === 1 && !(ses.precheck && ses.precheck.doms >= CONFIG.precheck.domsReduce) && ses.completion >= 100 && pv && pv.type !== 'test' && pv.effort != null && effBand(pv.effort) === 1 && pv.completion >= 100 && !S.flags.forceTest && cycle().next !== 'test') {
     S.flags.forceTest = true;
     add('Две тренировки подряд «легко» и план выполнен полностью — следующая будет тестом максимумов, по нему вырастут цели.', {t:'test'});
   }
@@ -2046,7 +2170,7 @@ function renderSummary(){
   }
   const exs = ses.exercises.map(e => {
     const vals = e.sets.map((s, i) => (e.dosing === 'test' && e.perSide ? (i ? 'П ' : 'Л ') : '') + (s.reps ?? s.seconds) + (s.assisted ? '*' : '')).join(', ') || '—';
-    const st = e.skipReason === 'core' ? '<span class="mu">пропущено → пресс</span>' : e.skipReason === 'wrist' ? '<span class="mu">пропущено · запястье</span>' : e.skipped ? '<span class="bad">пропущено</span>' : e.done && !e.below ? '<span class="ac">✓</span>' : '<span class="warn">≈</span>';
+    const st = e.skipReason === 'core' ? '<span class="mu">пропущено → пресс</span>' : e.skipReason === 'wrist' ? '<span class="mu">пропущено · запястье</span>' : e.skipReason === 'doms' ? `<span class="mu">${e.sets.length ? 'остановлено' : 'пропущено'} · крепатура</span>` : e.skipped ? '<span class="bad">пропущено</span>' : e.done && !e.below ? '<span class="ac">✓</span>' : '<span class="warn">≈</span>';
     return `<li><div><div>${esc(exName(e.variant))}</div><div class="mu" style="font-size:14px">${vals}${e.unit === 'sec' ? ' с' : ''}${e.replaced.length ? ' · замена: ' + e.replaced.map(r => esc(exName(r.from)) + ' → ' + esc(exName(r.to))).join('; ') : ''}</div></div><div>${st}</div></li>`;
   }).join('');
   app.innerHTML = `<h1>Итог</h1><p class="mu">${esc(sesTitle(ses))} · ${fmtDate(ses.date)}${ses.type !== 'test' ? ` · Блок ${ses.block}, неделя ${ses.week}` : ''}</p>
@@ -2057,6 +2181,7 @@ function renderSummary(){
       <div class="effv"><b id="effN">${ses.effort != null ? ses.effort + '%' : '—'}</b><span id="effL">${ses.effort != null ? effLabel(ses.effort) : 'сдвинь ползунок'}</span></div>
       <input type="range" class="eff" id="eff" min="0" max="100" step="5" value="${ses.effort ?? 50}" style="--p:${ses.effort ?? 50}%" aria-label="Тяжесть тренировки, процентов">
       <div class="effs"><span>0% · легко</span><span>100% · предел</span></div></div>` : ''}
+    ${ses.precheck && ses.precheck.doms != null ? `<div style="margin-top:12px">${domsBtn(ses.precheck)}</div>` : ''}
     ${ses.warmup ? `<p class="mu" style="margin-top:12px">Разминка: ${ses.warmup.skipped ? 'пропущена' : `${ses.warmup.done} из ${ses.warmup.total} пунктов`}</p>` : ''}
     ${tr}<div class="card" style="margin-top:12px"><ul class="list">${exs}</ul><p class="mu" style="font-size:13px">* — с помощью</p></div>
     ${remindersHTML().replace(/<div class="ban info"><b>Взвесься[\s\S]*?<\/div>/, '')}
@@ -2065,6 +2190,7 @@ function renderSummary(){
     <h3>Заметка</h3><textarea id="note" placeholder="Самочувствие, погода, что было тяжело…">${esc(ses.notes)}</textarea>`;
   homeActs();
   setBar(`<button class="btn pri" data-act="saveNote">Сохранить</button>`);
+  ACT.doms = () => fixDoms(ses);
   ACT.saveNote = () => { ses.notes = $('#note').value.slice(0, 2000); save(); go('home'); };
   const r = $('#eff');
   if (r) {
@@ -2192,7 +2318,7 @@ function buildReport(){
   L.push('', '## Тренировки по порядку', '* — подход с помощью; формат «сделано/цель».', '');
   S.sessions.forEach(s => {
     const pc = s.precheck || {};
-    const cond = [pc.shift && SHIFT[pc.shift], pc.sleepH != null && `сон ${fmt1(pc.sleepH)} ч`, pc.doms != null && `крепатура ${pc.doms}/10`,
+    const cond = [pc.shift && SHIFT[pc.shift], pc.sleepH != null && `сон ${fmt1(pc.sleepH)} ч`, pc.doms != null && `крепатура ${domsText(pc)}${pc.domsStart != null && pc.domsStart !== pc.doms ? ` (сначала отметил ${pc.domsStart})` : ''}`,
       pc.place === 'home' ? 'дома' : pc.place === 'street' ? `улица ${pc.temp > 0 ? '+' : ''}${pc.temp}°` : pc.weather && ({dry:'сухо', wet:'мокро', ice:'гололёд', home:'дома'}[pc.weather] || pc.weather),
       pc.ran && pc.place === 'street' && 'бежал до площадки', pc.wet && 'мокрые снаряды',
       pc.wrist != null && `запястье ${pc.wrist}/10${pc.wristFail ? ', больно в висе — без хвата' : ''}`,
@@ -2205,7 +2331,7 @@ function buildReport(){
     s.exercises.forEach(e => {
       const plan = e.dosing === 'test' ? 'тест на максимум' : e.total ? `сумма ${e.total}, по ${e.perSet}` : `${e.plannedSets}×${e.target}${u(e)}${e.perSide ? ' на ногу' : ''}`;
       const vals = e.sets.map(x => `${setVal(x)}/${x.target}${x.assisted ? '*' : ''}`).join(', ') || '—';
-      const res = e.skipReason === 'core' ? 'пропущено (переход к прессу)' : e.skipReason === 'wrist' ? (e.sets.length ? 'остановлено (боль в запястье)' : 'пропущено (боль в запястье)') : e.skipped ? 'пропущено' : e.done && !e.below ? 'выполнено' : 'не полностью';
+      const res = e.skipReason === 'core' ? 'пропущено (переход к прессу)' : e.skipReason === 'wrist' ? (e.sets.length ? 'остановлено (боль в запястье)' : 'пропущено (боль в запястье)') : e.skipReason === 'doms' ? (e.sets.length ? 'остановлено (крепатура)' : 'пропущено (крепатура)') : e.skipped ? 'пропущено' : e.done && !e.below ? 'выполнено' : 'не полностью';
       const extra = [e.swappedFrom && `вместо «${exName(e.swappedFrom)}»`, ...e.replaced.map(r => `замена ${exName(r.from)} → ${exName(r.to)} с ${r.atSet + 1}-го подхода`)].filter(Boolean).join('; ');
       L.push(`  - ${exName(e.variant)} [${plan}]: ${vals}${u(e)} — ${res}${extra ? ' (' + extra + ')' : ''}`);
     });
@@ -2263,6 +2389,7 @@ function renderProgress(){
       <li>Ноги и пресс из теста: рабочий подход — не меньше ~45% максимума (в пределах диапазона).</li>
       <li>Верх диапазона во всех подходах 2 тренировки подряд — упражнение усложняется. Если тяжесть была больше 65% («очень» или «предел»), ждёт ещё одну.</li>
       <li>Не выполнил 2 тренировки подряд — максимум −1 или более лёгкий вариант. Мороз и перчатки оба раза — не снижает.</li>
+      <li>Крепатура 4–6 — на подход меньше у упражнений на больную зону; 7+ — отдых. Оценку можно поменять по ходу: пересчитаются только оставшиеся подходы. Пропуск из-за крепатуры — не провал.</li>
       <li>Дважды подряд «легко» (до 25%) и всё выполнено — следующая тренировка будет тестом, цели вырастут по нему.</li>
       <li>«Предел» (больше 85%) — следующая тренировка на 1 подход легче.</li>
       <li>Тест максимумов — по плану после каждых ${3 * CONFIG.perWeek} тренировок (3 недели по ${CONFIG.perWeek}; после тестов, начиная со второго, сначала ${CONFIG.deload.sessionsAfterTest} разгрузочные). Сколько осталось — на главной, там же «Тест сейчас».</li>
