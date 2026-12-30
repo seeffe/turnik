@@ -189,7 +189,12 @@ body.tabs #tabs{display:flex}
 .toggle{min-height:56px;width:100%;border-radius:14px;border:1px dashed var(--s3);background:transparent;color:var(--mu);font:600 16px var(--ff);margin-top:10px}
 .toggle.on{border-style:solid;border-color:var(--warn);color:var(--warn);background:#2a2414}
 .player .figw{background:#0c100c;border-radius:14px;border:1px solid var(--s3)}
-.player svg.fig{display:block;width:100%;height:auto;max-height:240px}
+.player svg.fig{display:block;width:100%;height:auto;max-height:300px}
+.pmode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.pmode button{min-height:48px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--mu);font:600 15px var(--ff)}
+.pmode button.on{color:var(--ac);border-color:var(--ac);background:var(--acb)}
+.pmode button.on[data-m=bad]{color:var(--warn);border-color:var(--warn);background:#2a2414}
+.pback{margin:10px 2px 2px;line-height:1.4}.pback b{color:var(--ac)}.pback.isbad b{color:var(--warn)}
 .pctl{display:grid;grid-template-columns:1fr auto auto 1fr;gap:8px;margin-top:8px}
 .pctl button{min-height:56px;border-radius:12px;border:1px solid var(--s3);background:var(--s2);color:var(--tx);font:600 15px var(--ff);padding:0 12px}
 .pctl button.on{color:var(--ac);border-color:var(--ac)}
@@ -237,6 +242,10 @@ textarea{min-height:96px;resize:vertical}
 /* =====================================================================
    КОНФИГ ПРОГРАММЫ — правь здесь
    ===================================================================== */
+/* Показ типичной ошибки: t — подпись, m — что работает вместо нужного, poses — как это выглядит */
+const PULLBAD = {t:'Прогнулся и тянешься подбородком: рывок ногами вместо тяги спиной.', m:{p:['biceps','forearms'],s:['lats','midback']}, poses:[{sh:[129,173.4],torso:91,bend:-20,arms:{ik:[130,230]},legs:{ang:[-108,40]}},{sh:[112,209],torso:101,bend:-48,head:30,arms:{ik:[130,230]},legs:{ang:[-112,62]}}]};
+const DIPBAD = {t:'Слишком глубоко, плечи уехали к ушам: перегружен плечевой сустав.', m:{p:['delt'],s:['triceps','chest']}, poses:[{sh:[133,146],torso:78,scap:[8,3],arms:{ik:[140,125]},legs:{ang:[-105,75]}},{sh:[139,172],torso:88,scap:[8,0],arms:{ik:[140,125]},legs:{ang:[-100,70]}}]};
+const SQBAD = {t:'Поясница скруглилась, пятки оторвались: нагрузка ушла в поясницу и колени.', m:{p:['quads'],s:['calves']}, poses:[{hip:[102,46],torso:50,bend:58,arms:{ang:[-10,10]},legs:{ik:[128,15],foot:-32}},{hip:[130,93],torso:90,bend:0,arms:{ang:[-75,15]},legs:{ik:[130,8],foot:0}}]};
 const CONFIG = {
   schemaVersion: 6,
   perWeek: 3,                                   // тренировок в «неделе» блока
@@ -476,14 +485,16 @@ const CONFIG = {
   /* Позы. Корень: sh (плечо) или hip (таз) [x,y], y вверх, земля y=0.
      torso — угол корпуса (таз→плечо), 90 = вертикально.
      Конечность: {ik:[x,y]} — точка опоры (кисть/лодыжка), или {ang:[угол сегмента, сгибание]}.
-     straight:true — тело прямой линией от лодыжки до плеча. foot — угол стопы. */
+     straight:true — тело прямой линией от лодыжки до плеча. foot — угол стопы.
+     Необязательные поля (ставить в обе позы пары): bend — изгиб спины в градусах (+ скруглена, таз подкручен; − прогиб),
+     scap:[вверх, вперёд] — сдвиг плечевого сустава, sag:±1 вместе со straight — таз провис вперёд / ушёл назад. */
   poseSets: {
     pull: [
-      {sh:[129,175], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}},
-      {sh:[116,213], torso:96, arms:{ik:[130,230]}, legs:{ang:[-86,35]}} ],
+      {sh:[129,173.4], torso:91, bend:0, arms:{ik:[130,230]}, legs:{ang:[-93,18]}},
+      {sh:[114,221], torso:97, bend:-8, arms:{ik:[130,230]}, legs:{ang:[-88,30]}} ],
     feetpull: [
-      {sh:[127,96],  torso:95, arms:{ik:[130,150]}, legs:{ik:[175,8], foot:0}},
-      {sh:[119,128], torso:98, arms:{ik:[130,150]}, legs:{ik:[175,8], foot:0}} ],
+      {sh:[127,96],  torso:95, arms:{ik:[130,150]}, legs:{ik:[152,8], foot:0}},
+      {sh:[115,139], torso:98, arms:{ik:[130,150]}, legs:{ik:[152,8], foot:0}} ],
     arow: [
       {sh:[166.9,45], straight:true, arms:{ik:[145,97]}, legs:{ik:[34,8]}},
       {sh:[154.1,76], straight:true, arms:{ik:[145,97]}, legs:{ik:[34,8]}} ],
@@ -494,141 +505,186 @@ const CONFIG = {
       {sh:[178,50],    straight:true, arms:{ik:[155,100]}, legs:{ik:[40,52]}},
       {sh:[174.2,84],  straight:true, arms:{ik:[155,100]}, legs:{ik:[40,52]}} ],
     dip: [
-      {sh:[132,163], torso:76, arms:{ik:[140,125]}, legs:{ang:[-105,75]}},
-      {sh:[139,180], torso:86, arms:{ik:[140,125]}, legs:{ang:[-100,70]}} ],
+      {sh:[132,163], torso:72, arms:{ik:[140,125]}, legs:{ang:[-105,75]}},
+      {sh:[139,180.5], torso:86, arms:{ik:[140,125]}, legs:{ang:[-100,70]}} ],
     lsit: [
-      {sh:[139,180], torso:92, arms:{ik:[140,125]}, legs:{ang:[2,105]}} ],
+      {sh:[139,180.5], torso:94, bend:16, arms:{ik:[140,125]}, legs:{ang:[4,105]}} ],
     push: [
-      {sh:[182.2,32], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,14], foot:-65}},
-      {sh:[174.6,60], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,14], foot:-65}} ],
+      {sh:[184.1,26], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,18], foot:-55}},
+      {sh:[177.8,60], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,18], foot:-55}} ],
     pushinc: [
-      {sh:[202.7,72], straight:true, arms:{ik:[190,47]}, legs:{ik:[79.4,14], foot:-65}},
-      {sh:[184,100],  straight:true, arms:{ik:[190,47]}, legs:{ik:[79.4,14], foot:-65}} ],
+      {sh:[206.4,72], straight:true, arms:{ik:[190,49]}, legs:{ik:[79.4,18], foot:-55}},
+      {sh:[190.4,100],  straight:true, arms:{ik:[190,49]}, legs:{ik:[79.4,18], foot:-55}} ],
     pushdec: [
-      {sh:[206.8,34], straight:true, arms:{ik:[205,4]}, legs:{ik:[70,52]}},
-      {sh:[207.8,60], straight:true, arms:{ik:[205,4]}, legs:{ik:[70,52]}} ],
+      {sh:[203.2,26], straight:true, arms:{ik:[205,4]}, legs:{ik:[70,62], foot:-62}},
+      {sh:[207.9,58], straight:true, arms:{ik:[205,4]}, legs:{ik:[70,62], foot:-62}} ],
     pike: [
-      {hip:[124,82], torso:-50, arms:{ik:[170,4]}, legs:{ik:[80,10]}},
-      {hip:[116,86], torso:-41, arms:{ik:[170,4]}, legs:{ik:[80,10]}} ],
+      {hip:[124,86], torso:-50, arms:{ik:[170,4]}, legs:{ik:[80,18], foot:-55}},
+      {hip:[116,90], torso:-41, arms:{ik:[170,4]}, legs:{ik:[80,18], foot:-55}} ],
     squat: [
       {hip:[102,48], torso:58, arms:{ang:[5,10]},   legs:{ik:[130,8], foot:0}},
       {hip:[130,93], torso:90, arms:{ang:[-75,15]}, legs:{ik:[130,8], foot:0}} ],
     lunge: [
-      {hip:[118,52], torso:86, arms:{ang:[-95,20]}, legN:{ik:[140,8], foot:0}, legF:{ik:[62,14], foot:-80}},
+      {hip:[118,52], torso:86, arms:{ang:[-95,20]}, legN:{ik:[140,8], foot:0}, legF:{ik:[62,17], foot:-60}},
       {hip:[137,93], torso:90, arms:{ang:[-92,15]}, legN:{ik:[140,8], foot:0}, legF:{ik:[134,8], foot:0}} ],
     bulg: [
       {hip:[122,56], torso:84, arms:{ang:[-95,20]}, legN:{ik:[150,8], foot:0}, legF:{ik:[70,54], foot:195}},
       {hip:[132,88], torso:88, arms:{ang:[-92,15]}, legN:{ik:[150,8], foot:0}, legF:{ik:[70,54], foot:195}} ],
     kraise: [
-      {sh:[130,176], torso:90, arms:{ik:[130,230]}, legs:{ang:[-92,8]}},
-      {sh:[130,176], torso:98, arms:{ik:[130,230]}, legs:{ang:[15,95]}} ],
+      {sh:[130,173.4], torso:90, bend:0, arms:{ik:[130,230]}, legs:{ang:[-91,6]}},
+      {sh:[130,173.4], torso:102, bend:58, arms:{ik:[130,230]}, legs:{ang:[42,112]}} ],
     lraise: [
-      {sh:[130,176], torso:90,  arms:{ik:[130,230]}, legs:{ang:[-92,4]}},
-      {sh:[130,176], torso:102, arms:{ik:[130,230]}, legs:{ang:[5,4]}} ],
+      {sh:[130,173.4], torso:90,  bend:0, arms:{ik:[130,230]}, legs:{ang:[-91,3]}},
+      {sh:[130,173.4], torso:104, bend:52, arms:{ik:[130,230]}, legs:{ang:[20,3]}} ],
     rcrunch: [
-      {hip:[100,12], torso:0,   arms:{ang:[182,0]}, legs:{ang:[90,90]}},
-      {hip:[104,24], torso:-10, arms:{ang:[182,0]}, legs:{ang:[42,100]}} ],
+      {sh:[152,12], torso:0,   bend:0, arms:{ang:[182,0]}, legs:{ang:[90,90]}},
+      {sh:[152,12], torso:-16, bend:62, arms:{ang:[182,0]}, legs:{ang:[38,100]}} ],
     hollow: [
-      {hip:[110,12], torso:16, head:4, arms:{ang:[22,0]}, legs:{ang:[166,0]}} ]
+      {hip:[110,12], torso:10, bend:34, head:6, arms:{ang:[24,0]}, legs:{ang:[164,0]}} ]
   },
 
+  /* back — подсказка про спину под картинкой, bad — типичная ошибка для кнопки «Ошибка». */
   /* Упражнения. face: 1 — лицом вправо/вниз, −1 — лёжа на спине.
      seq: шаги анимации {to: индекс позы, dur: с, hold: с}. По умолчанию подъём 1 с, опускание 2 с. */
   exercises: {
-    pullup: {name:'Подтягивания прямым хватом', unit:'reps', poses:'pull', equip:[{t:'bar',x:130,y:230}],
+    pullup: {name:'Подтягивания прямым хватом', back:'Корпус прямой, рёбра не выпячивай, пресс слегка напряжён.', 
+      bad:PULLBAD,
+      unit:'reps', poses:'pull', equip:[{t:'bar',x:130,y:230}],
       m:{p:['lats','midback','biceps'], s:['forearms','abs']},
       tips:['Старт из полного виса, плечи опущены от ушей','Тяни локти к рёбрам, подбородок выше перекладины','Опускайся подконтрольно ~2 с до прямых рук'],
       errors:['Рывки и раскачка ногами','Неполная амплитуда: «полуподтягивания» сверху']},
-    chinup: {name:'Подтягивания обратным хватом', unit:'reps', poses:'pull', equip:[{t:'bar',x:130,y:230}],
+    chinup: {name:'Подтягивания обратным хватом', back:'Корпус прямой, рёбра не выпячивай, пресс слегка напряжён.', 
+      bad:PULLBAD,
+      unit:'reps', poses:'pull', equip:[{t:'bar',x:130,y:230}],
       m:{p:['lats','biceps'], s:['midback','forearms','abs']},
       tips:['Хват на ширине плеч, ладони к себе','Грудь к перекладине, локти вниз','Опускание 2 с до полного выпрямления'],
       errors:['Подбородок тянется вперёд вместо подъёма тела','Расслабленные плечи в нижней точке']},
-    pullup_band: {name:'Подтягивания с резинкой', unit:'reps', poses:'pull', band:true, needsBand:true, equip:[{t:'bar',x:130,y:230}],
+    pullup_band: {name:'Подтягивания с резинкой', back:'Корпус прямой, рёбра не выпячивай, пресс слегка напряжён.', 
+      bad:PULLBAD,
+      unit:'reps', poses:'pull', band:true, needsBand:true, equip:[{t:'bar',x:130,y:230}],
       m:{p:['lats','midback','biceps'], s:['forearms','abs']},
       tips:['Резинка петлёй на перекладине, стопа или колено в петле','Техника как в обычных подтягиваниях','Бери резинку слабее, когда легко 8+'],
       errors:['Резинка «выстреливает» — нет контроля внизу','Корпус болтается']},
-    pullup_feet: {name:'Подтягивания с помощью ног (низкий турник)', unit:'reps', poses:'feetpull', feetFlat:true, equip:[{t:'bar',x:130,y:150}],
+    pullup_feet: {name:'Подтягивания с помощью ног (низкий турник)', back:'Спина прямая, таз под плечами.', unit:'reps', poses:'feetpull', feetFlat:true, equip:[{t:'bar',x:130,y:150}],
       m:{p:['lats','midback','biceps'], s:['forearms','quads']},
       tips:['Турник на уровне груди, стопы впереди','Тяни руками, ноги только помогают','Подбородок выше перекладины'],
       errors:['Толкаешься ногами вместо тяги','Таз проваливается вниз']},
-    aus_row: {name:'Австралийские подтягивания', unit:'reps', poses:'arow', face:-1, equip:[{t:'bar',x:145,y:97}],
+    aus_row: {name:'Австралийские подтягивания', back:'Ровная от пяток до макушки, таз не провисает.', 
+      bad:{t:'Таз провис: спина и ягодицы отдыхают, тяга короче.', m:{p:['biceps','forearms'],s:['midback']}, poses:[{sh:[164,47],straight:true,sag:-1,bend:22,arms:{ik:[145,97]},legs:{ik:[34,8]}},{sh:[155,67],straight:true,sag:-1,bend:22,head:-28,arms:{ik:[145,97]},legs:{ik:[34,8]}}]},
+      unit:'reps', poses:'arow', face:-1, equip:[{t:'bar',x:145,y:97}],
       m:{p:['midback','lats'], s:['biceps','forearms','abs','glutes']},
       tips:['Тело прямое от пяток до макушки','Тяни грудь к перекладине, сводя лопатки','Пауза 1 с вверху'],
       errors:['Провисший таз','Тянешься подбородком, шея вперёд']},
-    ring_row: {name:'Тяга на кольцах', unit:'reps', poses:'rrow', face:-1, equip:[{t:'ring',x:150,y:100,top:250}], def:[8,12],
+    ring_row: {name:'Тяга на кольцах', back:'Ровная от пяток до макушки, таз не провисает.', 
+      bad:{t:'Таз провис: спина и ягодицы отдыхают, тяга короче.', m:{p:['biceps','forearms'],s:['midback']}, poses:[{sh:[164,48],straight:true,sag:-1,bend:22,arms:{ik:[150,100]},legs:{ik:[34,8]}},{sh:[155,68],straight:true,sag:-1,bend:22,head:-28,arms:{ik:[150,100]},legs:{ik:[34,8]}}]},
+      unit:'reps', poses:'rrow', face:-1, equip:[{t:'ring',x:150,y:100,top:250}], def:[8,12],
       m:{p:['midback','lats'], s:['biceps','forearms','abs']},
       tips:['Тело прямое, пятки в землю','Вверху разверни ладони к себе','Чем горизонтальнее тело — тем тяжелее'],
       errors:['Таз провисает','Кольца разъезжаются в стороны']},
-    ring_row_feet: {name:'Тяга на кольцах, ноги на скамье', unit:'reps', poses:'rrowf', face:-1, equip:[{t:'ring',x:155,y:100,top:250},{t:'bench',x:10,w:60,h:45}], def:[8,12],
+    ring_row_feet: {name:'Тяга на кольцах, ноги на скамье', back:'Ровная от пяток до макушки, ягодицы держат таз.', 
+      bad:{t:'Таз провис: ягодицы и пресс не держат линию.', m:{p:['biceps','forearms'],s:['midback']}, poses:[{sh:[174,51],straight:true,sag:-1,bend:22,arms:{ik:[155,100]},legs:{ik:[40,52]}},{sh:[172,73],straight:true,sag:-1,bend:22,head:-28,arms:{ik:[155,100]},legs:{ik:[40,52]}}]},
+      unit:'reps', poses:'rrowf', face:-1, equip:[{t:'ring',x:155,y:100,top:250},{t:'bench',x:10,w:60,h:45}], def:[8,12],
       m:{p:['midback','lats'], s:['biceps','forearms','abs','glutes']},
       tips:['Пятки на скамье, тело почти горизонтально','Грудь к кольцам','Ягодицы напряжены'],
       errors:['Таз провисает','Рывок вместо тяги']},
-    dip: {name:'Отжимания на брусьях', unit:'reps', poses:'dip', equip:[{t:'pbar',y:125,x1:70,x2:200}],
+    dip: {name:'Отжимания на брусьях', back:'Прямая, корпус чуть наклонён вперёд, плечи вниз от ушей.', 
+      bad:DIPBAD,
+      unit:'reps', poses:'dip', equip:[{t:'pbar',y:125,x1:70,x2:200}],
       m:{p:['chest','triceps','delt'], s:['abs']},
       tips:['Старт на прямых руках, плечи вниз','Опускайся до ~90° в локтях, корпус слегка вперёд','Локти назад, не в стороны'],
       errors:['Слишком глубоко — боль в плечах','Плечи поднимаются к ушам']},
-    dip_hold: {name:'Удержание в упоре на брусьях', unit:'sec', poses:'dip', hold:true, holdPose:1, def:[15,20], equip:[{t:'pbar',y:125,x1:70,x2:200}],
+    dip_hold: {name:'Удержание в упоре на брусьях', back:'Прямая, шея длинная: дави на брусья и тяни плечи вниз.', 
+      bad:{t:'Плечи провалились к ушам: висишь на связках, а не держишь мышцами.', m:{p:[],s:['triceps']}, poses:[{sh:[139,171],torso:88,scap:[9,0],arms:{ik:[140,125]},legs:{ang:[-100,70]}}]},
+      unit:'sec', poses:'dip', hold:true, holdPose:1, def:[15,20], equip:[{t:'pbar',y:125,x1:70,x2:200}],
       m:{p:['triceps','delt'], s:['chest','abs']},
       tips:['Руки прямые, без «замка» в локтях','Плечи вниз, грудь вперёд','Колени согнуты, корпус напряжён'],
       errors:['Плечи проваливаются к ушам','Задержка дыхания']},
-    dip_negative: {name:'Негативы на брусьях (3–4 с)', unit:'reps', poses:'dip', minBlock:2, equip:[{t:'pbar',y:125,x1:70,x2:200}],
+    dip_negative: {name:'Негативы на брусьях (3–4 с)', back:'Прямая, корпус чуть наклонён вперёд, плечи вниз от ушей.', 
+      bad:DIPBAD,
+      unit:'reps', poses:'dip', minBlock:2, equip:[{t:'pbar',y:125,x1:70,x2:200}],
       seq:[{to:1,dur:0.8,hold:0.4},{to:0,dur:3.5,hold:0.6}],
       m:{p:['chest','triceps','delt'], s:['abs']},
       tips:['Запрыгни в верхнюю точку','Опускайся 3–4 с до ~90° в локтях','Встань на ноги — не выжимай вверх'],
       errors:['Падение в последней трети','Опускание ниже 90°']},
-    pushup: {name:'Отжимания', unit:'reps', poses:'push', equip:[],
+    pushup: {name:'Отжимания', back:'Прямая линия от пяток до макушки, пресс и ягодицы напряжены.', 
+      bad:{t:'Поясница провисла: пресс выключился, нагрузка ушла в поясницу.', m:{p:['chest','triceps','delt'],s:[]}, poses:[{sh:[181,29],straight:true,sag:1,bend:-34,arms:{ik:[175,4]},legs:{ik:[46.4,18],foot:-55}},{sh:[174,60],straight:true,sag:1,bend:-34,arms:{ik:[175,4]},legs:{ik:[46.4,18],foot:-55}}]},
+      unit:'reps', poses:'push', equip:[],
       m:{p:['chest','triceps','delt'], s:['abs']},
       tips:['Ладони под плечами, тело — прямая линия','Локти под ~45° к корпусу','Грудь почти касается земли'],
       errors:['Провисающая поясница','Локти в стороны под 90°']},
-    pushup_incline: {name:'Отжимания от скамьи', unit:'reps', poses:'pushinc', equip:[{t:'bench',x:165,w:70,h:45}],
+    pushup_incline: {name:'Отжимания от скамьи', back:'Прямая линия от пяток до макушки, пресс и ягодицы напряжены.', 
+      bad:{t:'Таз торчит вверх: груди достаётся меньше работы.', m:{p:['delt','triceps'],s:['chest']}, poses:[{sh:[195,76],straight:true,sag:-1,bend:14,arms:{ik:[190,49]},legs:{ik:[79.4,18],foot:-55}},{sh:[183,100],straight:true,sag:-1,bend:14,arms:{ik:[190,49]},legs:{ik:[79.4,18],foot:-55}}]},
+      unit:'reps', poses:'pushinc', equip:[{t:'bench',x:165,w:70,h:45}],
       m:{p:['chest','triceps','delt'], s:['abs']},
       tips:['Руки на краю скамьи, тело прямое','Грудь к краю скамьи','Ниже опора — тяжелее'],
       errors:['Таз выше линии тела','Неполная амплитуда']},
-    pushup_decline: {name:'Отжимания, ноги на скамье', unit:'reps', poses:'pushdec', equip:[{t:'bench',x:20,w:70,h:45}],
+    pushup_decline: {name:'Отжимания, ноги на скамье', back:'Прямая линия, поясница не провисает: здесь это сложнее всего.', 
+      bad:{t:'Поясница провисла: пресс выключился, нагрузка ушла в поясницу.', m:{p:['chest','triceps','delt'],s:[]}, poses:[{sh:[200,28],straight:true,sag:1,bend:-34,arms:{ik:[205,4]},legs:{ik:[70,62],foot:-62}},{sh:[204,58],straight:true,sag:1,bend:-34,arms:{ik:[205,4]},legs:{ik:[70,62],foot:-62}}]},
+      unit:'reps', poses:'pushdec', equip:[{t:'bench',x:20,w:70,h:45}],
       m:{p:['chest','delt','triceps'], s:['abs']},
       tips:['Стопы на скамье, руки на земле','Пресс и ягодицы напряжены','Взгляд вниз-вперёд'],
       errors:['Прогиб в пояснице','Локти разлетаются в стороны']},
-    pike: {name:'Пайк-отжимания', unit:'reps', poses:'pike', equip:[], def:[6,10],
+    pike: {name:'Пайк-отжимания', back:'Прямая, таз — самая высокая точка.', 
+      bad:{t:'Таз опустился: это уже обычное отжимание, плечам легче.', m:{p:['chest','triceps'],s:['delt']}, poses:[{hip:[126,62],torso:-32,arms:{ik:[170,4]},legs:{ik:[56,18],foot:-55}},{hip:[118,66],torso:-9,arms:{ik:[170,4]},legs:{ik:[56,18],foot:-55}}]},
+      unit:'reps', poses:'pike', equip:[], def:[6,10],
       m:{p:['delt','triceps'], s:['chest','abs']},
       tips:['Таз высоко, тело буквой «Λ»','Опускай макушку к точке перед ладонями','Локти назад, не в стороны'],
       errors:['Таз опускается — получается обычное отжимание','Опускаешь лоб, а не макушку']},
-    squat: {name:'Приседания', unit:'reps', poses:'squat', feetFlat:true, equip:[], def:[15,15],
+    squat: {name:'Приседания', back:'Ровная: наклоняйся вперёд целиком, поясницу не скругляй.', 
+      bad:SQBAD,
+      unit:'reps', poses:'squat', feetFlat:true, equip:[], def:[15,15],
       seq:[{to:1,dur:1,hold:0.5},{to:0,dur:2,hold:0.2}],
       m:{p:['quads','glutes'], s:['hams','calves','abs']},
       tips:['Стопы на ширине плеч, носки чуть наружу','Таз назад-вниз, колени по линии носков','Пятки прижаты, спина ровная'],
       errors:['Колени заваливаются внутрь','Отрыв пяток']},
-    squat_pause: {name:'Приседания с паузой 2 с', unit:'reps', poses:'squat', feetFlat:true, equip:[], def:[15,15],
+    squat_pause: {name:'Приседания с паузой 2 с', back:'Ровная и в паузе внизу, поясницу не скругляй.', 
+      bad:SQBAD,
+      unit:'reps', poses:'squat', feetFlat:true, equip:[], def:[15,15],
       seq:[{to:1,dur:1,hold:0.5},{to:0,dur:2,hold:2}],
       m:{p:['quads','glutes'], s:['hams','calves','abs']},
       tips:['Внизу пауза 2 с без расслабления','Колени по линии носков','Вставай мощно, пятками в землю'],
       errors:['«Отскок» вместо паузы','Округление спины внизу']},
-    reverse_lunge: {name:'Обратные выпады', unit:'reps', perSide:true, poses:'lunge', equip:[], def:[8,8],
+    reverse_lunge: {name:'Обратные выпады', back:'Почти вертикальная, таз опускается прямо вниз.', 
+      bad:{t:'Корпус упал вперёд, колено ушло далеко за носок.', m:{p:['quads'],s:['calves','glutes']}, poses:[{hip:[130,50],torso:52,bend:26,arms:{ang:[-95,20]},legN:{ik:[140,12],foot:-20},legF:{ik:[72,17],foot:-60}},{hip:[137,93],torso:86,bend:8,arms:{ang:[-92,15]},legN:{ik:[140,8],foot:0},legF:{ik:[134,8],foot:0}}]},
+      unit:'reps', perSide:true, poses:'lunge', equip:[], def:[8,8],
       seq:[{to:1,dur:1,hold:0.5},{to:0,dur:2,hold:0.2}],
       m:{p:['quads','glutes'], s:['hams','calves']},
       tips:['Шаг назад, опускайся вертикально','Переднее колено над стопой','Вставай толчком передней пятки'],
       errors:['Переднее колено далеко за носок','Корпус заваливается вперёд']},
-    bulgarian: {name:'Болгарские выпады', unit:'reps', perSide:true, poses:'bulg', equip:[{t:'bench',x:15,w:65,h:45}], def:[6,10],
+    bulgarian: {name:'Болгарские выпады', back:'Ровная, лёгкий наклон вперёд допустим.', 
+      bad:{t:'Стоишь слишком близко к скамье: колено уезжает вперёд, пятка отрывается.', m:{p:['quads'],s:['calves']}, poses:[{hip:[112,54],torso:80,arms:{ang:[-95,20]},legN:{ik:[121,14],foot:-28},legF:{ik:[70,54],foot:195}},{hip:[114,92],torso:88,arms:{ang:[-92,15]},legN:{ik:[121,8],foot:0},legF:{ik:[70,54],foot:195}}]},
+      unit:'reps', perSide:true, poses:'bulg', equip:[{t:'bench',x:15,w:65,h:45}], def:[6,10],
       seq:[{to:1,dur:1,hold:0.4},{to:0,dur:2,hold:0.2}],
       m:{p:['quads','glutes'], s:['hams','calves','abs']},
       tips:['Задняя стопа подъёмом на скамье','Опускайся вниз, а не вперёд','Вес на передней ноге'],
       errors:['Стоишь слишком близко к скамье','Колено заваливается внутрь']},
-    knee_raise: {name:'Подъём коленей в висе', unit:'reps', poses:'kraise', equip:[{t:'bar',x:130,y:230}], def:[8,12],
+    knee_raise: {name:'Подъём коленей в висе', back:'Вверху скругли поясницу: подкрути таз к рёбрам. Именно это движение делает пресс.', 
+      bad:{t:'Спина прямая, таз не подкручен: колени тянут сгибатели бедра, пресс только держит корпус.', m:{p:['quads'],s:['abs','forearms']}, poses:[{sh:[130,173.4],torso:90,bend:-8,arms:{ik:[130,230]},legs:{ang:[-91,6]}},{sh:[130,173.4],torso:92,bend:-14,arms:{ik:[130,230]},legs:{ang:[-4,88]}}]},
+      unit:'reps', poses:'kraise', equip:[{t:'bar',x:130,y:230}], def:[8,12],
       m:{p:['abs'], s:['forearms','lats','quads']},
       tips:['Вис, плечи активны','Колени к груди, подкручивай таз','Опускай медленно, без раскачки'],
       errors:['Раскачка корпусом','Подъём только до 90° без подкрута таза']},
-    leg_raise: {name:'Подъём прямых ног в висе', unit:'reps', poses:'lraise', equip:[{t:'bar',x:130,y:230}], def:[6,10],
+    leg_raise: {name:'Подъём прямых ног в висе', back:'Вверху скругли поясницу: подкрути таз к рёбрам. Именно это движение делает пресс.', 
+      bad:{t:'Спина прямая, таз не подкручен: ноги тянут сгибатели бедра, пресс только держит корпус.', m:{p:['quads'],s:['abs','forearms']}, poses:[{sh:[130,173.4],torso:90,bend:-8,arms:{ik:[130,230]},legs:{ang:[-91,3]}},{sh:[130,173.4],torso:94,bend:-14,arms:{ik:[130,230]},legs:{ang:[-6,4]}}]},
+      unit:'reps', poses:'lraise', equip:[{t:'bar',x:130,y:230}], def:[6,10],
       m:{p:['abs'], s:['forearms','quads']},
-      tips:['Прямые ноги до горизонтали','Без маха','Опускание 2 с'],
-      errors:['Раскачка','Сгибание коленей в верхней точке']},
-    reverse_crunch: {name:'Обратные скручивания лёжа', unit:'reps', poses:'rcrunch', face:-1, equip:[], def:[10,15],
+      tips:['Начинай с подкрута таза, потом поднимай прямые ноги','До горизонтали и чуть выше, без маха','Опускание 2 с'],
+      errors:['Раскачка','Прямая спина вверху: таз не подкручен, пресс недорабатывает']},
+    reverse_crunch: {name:'Обратные скручивания лёжа', back:'Скругляй поясницу: таз отрывается от земли и идёт к рёбрам, лопатки лежат.', 
+      bad:{t:'Таз лежит, машут одни ноги: работают сгибатели бедра.', m:{p:['quads'],s:['abs']}, poses:[{sh:[152,12],torso:0,bend:-10,arms:{ang:[182,0]},legs:{ang:[128,50]}},{sh:[152,12],torso:0,bend:-10,arms:{ang:[182,0]},legs:{ang:[72,90]}}]},
+      unit:'reps', poses:'rcrunch', face:-1, equip:[], def:[10,15],
       m:{p:['abs'], s:[]},
       tips:['Лёжа, руки вдоль тела','Подкручивай таз, отрывая его от земли','Опускай медленно'],
       errors:['Мах ногами','Напряжённая шея']},
-    hollow: {name:'Лодочка (hollow body)', unit:'sec', poses:'hollow', face:-1, hold:true, equip:[], def:[15,30],
+    hollow: {name:'Лодочка (hollow body)', back:'Поясница вдавлена в землю, спина чуть скруглена, лопатки оторваны.', 
+      bad:{t:'Поясница выгнулась и оторвалась от земли: подними ноги выше или согни колени.', m:{p:['quads'],s:['abs']}, poses:[{hip:[110,12],torso:9,bend:-46,head:0,arms:{ang:[14,0]},legs:{ang:[172,0]}}]},
+      unit:'sec', poses:'hollow', face:-1, hold:true, equip:[], def:[15,30],
       m:{p:['abs'], s:['quads']},
       tips:['Поясница прижата к земле','Руки и ноги вытянуты, лопатки оторваны','Ноги ниже — сложнее'],
       errors:['Поясница отрывается от земли','Задержка дыхания']},
-    lsit_tuck: {name:'L-sit с согнутыми коленями (брусья)', unit:'sec', poses:'lsit', hold:true, equip:[{t:'pbar',y:125,x1:70,x2:200}], def:[10,20],
+    lsit_tuck: {name:'L-sit с согнутыми коленями (брусья)', back:'Таз чуть подкручен, плечи вниз от ушей.', 
+      bad:{t:'Плечи у ушей, колени упали: пресс почти не работает.', m:{p:['quads'],s:['triceps']}, poses:[{sh:[139,171],torso:98,bend:0,scap:[9,0],arms:{ik:[140,125]},legs:{ang:[-38,80]}}]},
+      unit:'sec', poses:'lsit', hold:true, equip:[{t:'pbar',y:125,x1:70,x2:200}], def:[10,20],
       m:{p:['abs','triceps'], s:['quads','delt','forearms']},
       tips:['Упор на прямых руках, плечи вниз','Колени к груди, бёдра параллельно земле','Дыши ровно'],
       errors:['Плечи у ушей','Корпус заваливается назад']}
@@ -1113,17 +1169,33 @@ function limb(root, spec, a, b, flex){
   const a1 = spec.ang[0], a2 = a1 + spec.ang[1] * flex, j = addv(root, dirv(a1), a);
   return {root, j, end:addv(j, dirv(a2), b), a1, a2, miss:0, flexDeg:spec.ang[1]};
 }
+/* Позвоночник: 10 звеньев от таза к плечам. bend — общий изгиб в градусах: + скругление (таз подкручен),
+   − прогиб. Поясница гнётся сильнее грудного отдела, как у живого человека; крестец не гнётся. */
+const SPINE_W = [0, .17, .2, .2, .15, .1, .07, .06, .05];
+function spineShape(bend, face, len){
+  const angs = [bend * face * .5]; for (const w of SPINE_W) angs.push(angs[angs.length-1] - bend * face * w);
+  let p = [0,0]; const pts = [p]; for (const a of angs) { p = addv(p, dirv(a), len / angs.length); pts.push(p); }
+  return {angs, pts, chord:Math.hypot(p[0], p[1]), rot:angOf([0,0], p)};
+}
 function solvePose(p, face){
-  const L = CONFIG.body;
+  const L = CONFIG.body, sp = spineShape(p.bend || 0, face, L.torso);
   const legSpec = k => p['leg'+k] || p.legs, armSpec = k => p['arm'+k] || p.arms;
   let sh, hip, ta;
-  if (p.straight) { const ank = legSpec('N').ik; sh = p.sh; ta = angOf(ank, sh); hip = addv(sh, dirv(ta), -L.torso); }
-  else if (p.sh) { sh = p.sh; ta = p.torso; hip = addv(sh, dirv(ta), -L.torso); }
-  else { hip = p.hip; ta = p.torso; sh = addv(hip, dirv(ta), L.torso); }
-  const na = ta + (p.head || 0);
-  const o = {sh, hip, ta, neck:addv(sh, dirv(na), L.neck), head:addv(sh, dirv(na), L.neck + L.head)};
+  if (p.straight) {   // тело линией от лодыжки до плеча; sag ±1 — таз провис / задран (для показа ошибок)
+    const ank = legSpec('N').ik, u = angOf(ank, p.sh), d = Math.hypot(p.sh[0]-ank[0], p.sh[1]-ank[1]), leg = L.th + L.sh - .06; sh = p.sh;
+    if (p.sag) { const al = Math.acos(clamp((leg*leg + d*d - sp.chord*sp.chord) / (2*leg*d), -1, 1)) / RAD; hip = addv(ank, dirv(u - al * face * p.sag), leg); ta = angOf(hip, sh); }
+    else { ta = u; hip = addv(sh, dirv(ta), -sp.chord); }
+  }
+  else if (p.sh) { sh = p.sh; ta = p.torso; hip = addv(sh, dirv(ta), -sp.chord); }
+  else { hip = p.hip; ta = p.torso; sh = addv(hip, dirv(ta), sp.chord); }
+  const rot = ta - sp.rot, c = Math.cos(rot*RAD), s = Math.sin(rot*RAD);
+  const spine = sp.pts.map(q => [hip[0] + q[0]*c - q[1]*s, hip[1] + q[0]*s + q[1]*c]), sang = sp.angs.map(a => a + rot);
+  const top = sang[sang.length-1], na = top + (p.head || 0);
+  const o = {sh, hip, ta, spine, sang, na, face, neck:addv(sh, dirv(na), L.neck), head:addv(sh, dirv(na), L.neck + L.head)};
+  /* scap:[вверх, вперёд] — сдвиг плечевого сустава относительно корпуса (работа лопаток при прямых руках) */
+  const sc = p.scap || [0,0]; o.shj = addv(addv(sh, dirv(top), sc[0]), dirv(top - 90*face), sc[1]);
   for (const k of ['N','F']) {
-    o['arm'+k] = limb(sh, armSpec(k), L.ua, L.fa, face);
+    o['arm'+k] = limb(o.shj, armSpec(k), L.ua, L.fa, face); o['arm'+k].hold = !!armSpec(k).ik;
     const ls = legSpec(k), lg = limb(hip, ls, L.th, L.sh, -face);
     lg.footA = ls.foot != null ? ls.foot : lg.a2 + 90 * face;
     lg.toe = addv(lg.end, dirv(lg.footA), L.foot);
@@ -1144,54 +1216,165 @@ const Y = y => 255 - y;
 function equipSVG(ex, layer){ // layer: 'back' — за фигурой, 'front' — перекладина/кольцо поверх кистей
   return (ex.equip || []).map(q => {
     if (layer === 'front') {
-      if (q.t === 'bar') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="4.5" fill="#8a9688" stroke="#0c100c" stroke-width="1.5"/>`;
-      if (q.t === 'ring') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="6.5" fill="none" stroke="#8a9688" stroke-width="3"/>`;
+      if (q.t === 'bar') return `<circle cx="${q.x}" cy="${Y(q.y)}" r="2.6" fill="#8a9688" stroke="#0c100c" stroke-width="1"/>`;
       return '';
     }
     if (q.t === 'bar') { const px = q.x + 75; return `<path d="M${q.x} ${Y(q.y)} H${px} V${Y(0)}" fill="none" stroke="#2a352a" stroke-width="4"/>`; }
-    if (q.t === 'pbar') return `<line x1="${q.x1+6}" y1="${Y(0)}" x2="${q.x1+6}" y2="${Y(q.y)}" stroke="#2a352a" stroke-width="5"/><line x1="${q.x2-6}" y1="${Y(0)}" x2="${q.x2-6}" y2="${Y(q.y)}" stroke="#2a352a" stroke-width="5"/><rect x="${q.x1}" y="${Y(q.y)-2}" width="${q.x2-q.x1}" height="6" rx="3" fill="#8a9688"/>`;
-    if (q.t === 'ring') return `<line x1="${q.x}" y1="${Y(q.top)}" x2="${q.x}" y2="${Y(q.y+6)}" stroke="#687566" stroke-width="2"/>`;
+    if (q.t === 'pbar') return `<line x1="${q.x1+6}" y1="${Y(0)}" x2="${q.x1+6}" y2="${Y(q.y)}" stroke="#2a352a" stroke-width="5"/><line x1="${q.x2-6}" y1="${Y(0)}" x2="${q.x2-6}" y2="${Y(q.y)}" stroke="#2a352a" stroke-width="5"/><rect x="${q.x1}" y="${Y(q.y)-2}" width="${q.x2-q.x1}" height="5" rx="2.5" fill="#8a9688"/>`;
+    if (q.t === 'ring') return `<line x1="${q.x}" y1="${Y(q.top)}" x2="${q.x}" y2="${Y(q.y+7)}" stroke="#687566" stroke-width="2"/><circle cx="${q.x}" cy="${Y(q.y)}" r="7.5" fill="none" stroke="#8a9688" stroke-width="2.6"/>`;
     if (q.t === 'bench') return `<rect x="${q.x}" y="${Y(q.h)}" width="${q.w}" height="${q.h}" rx="3" fill="#2a352a" stroke="#475447"/>`;
     return '';
   }).join('');
 }
-function figureSVG(ex){
-  const seg = (k, w, c) => `<line data-s="${k}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
-  const far = '#5a6658', near = '#e4ebe0';
-  return `<svg class="fig" viewBox="0 0 260 260" role="img" aria-label="${esc(ex.name)}">
+/* ---------- Тело: силуэт с мышцами поверх скелета (вид сбоку) ----------
+   Единица ≈ 1 см. Контуры заданы в координатах кости: [доля длины 0–1, отступ в см], «+» — перёд тела, «−» — спина.
+   Каждая фигура BODY — [ключ, мышца или null, функция точек]. Мышцы красит ex.m: p — основные, s — вспомогательные. */
+const PAL = {
+  N:{base:'#4a5749', mus:'#5e6d5b', p:'#9bd56d', s:'#6f964f', line:'#0c100c'},
+  F:{base:'#2a332a', mus:'#354034', p:'#587a40', s:'#3f5733', line:'#0c100c'}
+};
+const PAL_BAD = {N:{...PAL.N, p:'#e3b45c', s:'#94793f'}, F:{...PAL.F, p:'#7d6432', s:'#4f4326'}};
+const BONE = '#eef5ea';
+/* рамка кости: точка (доля вдоль, отступ вперёд) → экран */
+const boneF = (a, len, ang, face) => { const u = dirv(ang), n = dirv(ang + 90 * face); return ([t, o]) => [a[0] + u[0]*t*len + n[0]*o, a[1] + u[1]*t*len + n[1]*o]; };
+/* рамка корпуса: идёт по изогнутому позвоночнику */
+function torsoF(f){
+  const n = f.sang.length;
+  return ([t, o]) => {
+    const x = clamp(t, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), k = x - i;
+    const at = j => f.sang[clamp(j, 0, n - 1)], ang = k < .5 ? at(i-1) + (at(i) - at(i-1)) * (k + .5) : at(i) + (at(i+1) - at(i)) * (k - .5);
+    const out = t < 0 ? t : t > 1 ? t - 1 : 0, L = CONFIG.body.torso;
+    let p = [f.spine[i][0] + (f.spine[i+1][0] - f.spine[i][0]) * k, f.spine[i][1] + (f.spine[i+1][1] - f.spine[i][1]) * k];
+    if (out) p = addv(p, dirv(ang), out * L);
+    return addv(p, dirv(ang - 90 * f.face), o);
+  };
+}
+/* гладкий замкнутый контур через точки (Catmull–Rom → Безье) */
+function blob(pts){
+  const n = pts.length, q = i => pts[(i + n) % n], c = (x, y) => x.toFixed(1) + ' ' + Y(y).toFixed(1);
+  let d = 'M' + c(...pts[0]);
+  for (let i = 0; i < n; i++) { const a = q(i-1), b = q(i), e = q(i+1), g = q(i+2);
+    d += `C${c(b[0] + (e[0]-a[0])/6, b[1] + (e[1]-a[1])/6)} ${c(e[0] - (g[0]-b[0])/6, e[1] - (g[1]-b[1])/6)} ${c(...e)}`; }
+  return d + 'Z';
+}
+const SHAPE = {
+  thigh:[[-.12,0],[-.08,6.5],[.08,8.6],[.3,9],[.55,8.3],[.8,6.6],[1,5.8],[1.1,3],[1.12,-1],[1.05,-4.6],[.9,-5.6],[.65,-7],[.35,-8.6],[.1,-8.8],[-.07,-6.5]],
+  shin:[[-.1,0],[-.06,4.6],[.08,5.2],[.3,4.6],[.6,3.8],[.9,3.1],[1.03,3],[1.08,0],[1.03,-3.4],[.85,-3.3],[.62,-4.8],[.4,-7],[.22,-7.3],[.06,-5.4],[-.06,-4.4]],
+  uarm:[[-.14,0],[-.08,5],[.12,5.9],[.4,5.5],[.65,5],[.9,4.1],[1.06,3.4],[1.13,0],[1.06,-3.7],[.85,-4.3],[.55,-5.4],[.25,-5.6],[-.02,-5.2]],
+  farm:[[-.1,0],[-.05,3.6],[.15,4.8],[.35,4.6],[.65,3.4],[.95,2.6],[1.05,0],[.95,-2.6],[.65,-3.3],[.3,-4.5],[.08,-4.3],[-.05,-3.4]],
+  torso:[[-.13,1],[-.1,7],[.02,9.4],[.18,9.4],[.38,9],[.55,9.8],[.7,11.8],[.83,12],[.95,9],[1.05,5],[1.13,4],[1.15,0],[1.12,-4.6],[1.03,-7.2],[.9,-9.8],[.74,-10.8],[.55,-9.4],[.36,-7.6],[.2,-8.4],[.06,-10.6],[-.07,-10],[-.13,-5]],
+  quads:[[.02,7.6],[.12,8.2],[.32,8.5],[.56,7.8],[.8,6],[.93,4.2],[.86,2],[.6,1.2],[.3,1],[.08,2.6]],
+  hams:[[.14,-8],[.36,-8.1],[.64,-6.5],[.9,-5],[1.02,-4],[.94,-2.4],[.65,-1.4],[.35,-1],[.16,-2.6]],
+  calves:[[.02,-4.2],[.1,-5.6],[.24,-6.8],[.4,-6.4],[.58,-4.6],[.74,-3.4],[.6,-1.8],[.4,-1],[.16,-1.2],[.04,-2.4]],
+  biceps:[[.2,4.8],[.4,5.1],[.64,4.6],[.86,3.4],[.95,1.8],[.8,.5],[.5,.3],[.27,1.4]],
+  triceps:[[.1,-4.8],[.28,-5.2],[.54,-5],[.76,-4],[.95,-3.2],[.88,-1.2],[.6,-.6],[.3,-.4],[.12,-1.8]],
+  forearms:[[.02,3],[.16,4.3],[.36,4.1],[.62,2.8],[.84,1.6],[.84,-1.6],[.6,-2.8],[.3,-3.9],[.1,-3.7],[.02,-1.6]],
+  delt:[[-.13,1],[-.08,4.8],[.08,5.9],[.24,5.4],[.42,2.4],[.3,1.2],[.1,.8]],
+  deltb:[[-.13,.4],[.1,.3],[.3,.7],[.4,1.4],[.26,-3.6],[.1,-5.2],[-.05,-4.9]],
+  abs:[[.03,8.2],[.18,8.6],[.38,8.2],[.55,9],[.62,9.4],[.61,5.8],[.4,4.4],[.18,4.6],[.04,5.6]],
+  chest:[[.65,10],[.74,11.4],[.84,11.3],[.95,8.2],[.96,4],[.85,1.6],[.72,3],[.65,6.4]],
+  lats:[[.2,-7.4],[.36,-6.9],[.54,-8.6],[.7,-9.8],[.84,-8.6],[.88,-3.4],[.76,.4],[.6,.6],[.44,-2],[.3,-4.8]],
+  midback:[[.62,-9.4],[.74,-10.2],[.9,-9.2],[1.02,-6.7],[1.12,-4.2],[1.07,-2.6],[.94,-4.6],[.8,-7],[.7,-8.4]]
+};
+const headPts = [[-3,-5.5],[1,-9.2],[7,-10.6],[12.4,-8.4],[15,-2.6],[14,3.6],[10.2,7.4],[6.6,7.6],[4.4,8.8],[2.6,10.6],[1.6,8.8],[-.6,8.9],[-2,8],[-3.6,8.6],[-6,7.8],[-6.6,5],[-4.6,1]];
+const neckPts = [[-3,4.6],[3,4.4],[8,4.8],[9,-4.6],[4,-5],[-3,-6]];
+const NEAR_ORDER = {
+  back:[['armF','uarm'],['armF','farm'],['armF','hand'],['armF','triceps'],['armF','biceps'],['armF','delt'],['armF','deltb'],['armF','forearms'],
+        ['legF','foot'],['legF','thigh'],['legF','shin'],['legF','quads'],['legF','hams'],['legF','calves']],
+  front:[['body','neck'],['body','torso'],['body','head'],['body','abs'],['body','lats'],['body','midback'],['body','chest'],
+        ['legN','foot'],['legN','thigh'],['legN','shin'],['legN','quads'],['legN','hams'],['legN','calves'],['legN','glutes']],
+  arm:[['armN','uarm'],['armN','farm'],['armN','hand'],['armN','triceps'],['armN','biceps'],['armN','deltb'],['armN','delt'],['armN','forearms']]
+};
+const MUSC = {quads:'quads',hams:'hams',calves:'calves',glutes:'glutes',biceps:'biceps',triceps:'triceps',forearms:'forearms',delt:'delt',abs:'abs',chest:'chest',lats:'lats',midback:'midback',deltb:'-'};
+function figureSVG(ex, square){
+  const m = ex.m || {}, pal = ex.isBad ? PAL_BAD : PAL, spc = ex.isBad ? '#ff9d76' : BONE, lvl = k => (m.p || []).includes(k) ? 'p' : (m.s || []).includes(k) ? 's' : 'mus';
+  const layer = list => { // сначала тёмная обводка всей группы, потом заливка — внутри конечности нет швов
+    const groups = [...new Set(list.map(x => x[0]))];
+    return groups.map(g => { const its = list.filter(x => x[0] === g), P = pal[g.endsWith('F') ? 'F' : 'N'], base = its.filter(x => !MUSC[x[1]]);
+      return `<g fill="${P.line}" stroke="${P.line}" stroke-width="2.4">${base.map(x => `<path data-b="${g}-${x[1]}"/>`).join('')}</g>
+        <g fill="${P.base}">${base.map(x => `<path data-b="${g}-${x[1]}"/>`).join('')}</g>
+        ${its.filter(x => MUSC[x[1]]).map(x => `<path data-b="${g}-${x[1]}" fill="${P[lvl(MUSC[x[1]])]}" stroke="${P.base}" stroke-width=".9"/>`).join('')}${g === 'body' ? `<path data-b="body-cuts" fill="none" stroke="${P.base}" stroke-width="1"/>` : ''}`; }).join(''); };
+  const [vx, vy, vw, vh] = square ? [0, 0, 260, 260] : figBox(ex);
+  return `<svg class="fig" viewBox="${vx} ${vy} ${vw} ${vh}" role="img" aria-label="${esc(ex.name)}">
     ${equipSVG(ex, 'back')}
-    <line x1="0" y1="${Y(0)}" x2="260" y2="${Y(0)}" stroke="#384538" stroke-width="2"/>
-    ${ex.band ? `<line data-s="band" stroke="#9bd56d" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>` : ''}
-    ${seg('armF0',7,far)}${seg('armF1',6,far)}${seg('legF0',9,far)}${seg('legF1',8,far)}${seg('legF2',6,far)}
-    ${seg('torso',12,near)}${seg('neckl',6,near)}<circle data-s="head" r="11" fill="${near}"/>
-    ${seg('legN0',9,near)}${seg('legN1',8,near)}${seg('legN2',6,near)}${seg('armN0',7,near)}${seg('armN1',6,near)}
-    <g data-s="jts" fill="#101410" stroke="#9bd56d" stroke-width="2"></g>
+    <line x1="-300" y1="${Y(0)}" x2="560" y2="${Y(0)}" stroke="#384538" stroke-width="2"/>
+    ${ex.band ? `<line data-s="band" stroke="#e3b45c" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>` : ''}
+    ${layer(NEAR_ORDER.back)}${layer(NEAR_ORDER.front)}
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path data-b="spine" stroke="#0c100c" stroke-opacity=".55" stroke-width="5"/>
+      <path data-b="spine" stroke="${spc}" stroke-width="1.5"/>
+      <path data-b="vert" stroke="${spc}" stroke-width="2.1"/>
+      <path data-b="pelvis" fill="${spc}" fill-opacity=".28" stroke="${spc}" stroke-width="1.3"/></g>
+    ${layer(NEAR_ORDER.arm)}
+    <path data-b="bones" fill="none" stroke="${BONE}" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <g data-s="jts" fill="#101410" stroke="${BONE}" stroke-opacity=".75" stroke-width="1.1"></g>
     ${equipSVG(ex, 'front')}
   </svg>`;
 }
-function drawFigure(svg, f, ex){
-  const set = (k, a, b) => { const el = svg.querySelector(`[data-s="${k}"]`); if (!el) return;
-    el.setAttribute('x1', a[0].toFixed(1)); el.setAttribute('y1', Y(a[1]).toFixed(1)); el.setAttribute('x2', b[0].toFixed(1)); el.setAttribute('y2', Y(b[1]).toFixed(1)); };
+/* рамка кадра по всему движению: лежачие упражнения показываются крупно, а не полоской внизу */
+function figBox(ex){
+  const poses = getPoses(ex), face = ex.face || 1, n = poses.length; let x0 = 1e9, x1 = -1e9, y1 = 0, y0 = 1e9;
+  const all = ex.bad ? [...poses, ...ex.bad.poses] : poses;
+  const add = (p, r) => { x0 = Math.min(x0, p[0]-r); x1 = Math.max(x1, p[0]+r); y1 = Math.max(y1, p[1]+r); y0 = Math.min(y0, p[1]-r); };
+  const eat = p => { const f = solvePose(p, face); add(f.head, 13); add(f.sh, 11); add(f.hip, 12); for (const k of ['armN','armF','legN','legF']) { add(f[k].j, 7); add(f[k].end, 7); if (f[k].toe) add(f[k].toe, 5); } };
+  all.forEach(eat); if (!ex.hold) for (let i = 0; i < n; i++) for (let k = 1; k < 4; k++) eat(lerpPose(poses[i], poses[(i+1) % n], k/4));
+  for (const q of ex.equip || []) { if (q.t === 'bar') add([q.x, q.y], 8); if (q.t === 'ring') add([q.x, q.y], 14); if (q.t === 'pbar') { add([q.x1, q.y], 2); add([q.x2, q.y], 2); } if (q.t === 'bench') { add([q.x, q.h], 1); add([q.x+q.w, q.h], 1); } }
+  const pad = 5, lo = y0 > 25 ? y0 - 6 : -7, h = Math.max(y1 + pad - lo, 95), w = Math.max(x1 - x0 + 2*pad, h * 1.15), cx = (x0 + x1) / 2;
+  return [cx - w/2, 255 - lo - h, w, h].map(v => +v.toFixed(1));
+}
+function bodyShapes(f, ex){
+  const L = CONFIG.body, face = f.face, o = {};
   for (const k of ['N','F']) {
-    const ar = f['arm'+k], lg = f['leg'+k];
-    set('arm'+k+'0', f.sh, ar.j); set('arm'+k+'1', ar.j, ar.end);
-    set('leg'+k+'0', f.hip, lg.j); set('leg'+k+'1', lg.j, lg.end); set('leg'+k+'2', lg.end, lg.toe);
+    const A = f['arm'+k], G = f['leg'+k];
+    const u = boneF(A.root, L.ua, A.a1, face), w = boneF(A.j, L.fa, A.a2, face), t = boneF(G.root, L.th, G.a1, face), s = boneF(G.j, L.sh, G.a2, face);
+    const put = (g, key, fr) => { o[g+k+'-'+key] = blob(SHAPE[key].map(fr)); };
+    ['uarm','triceps','biceps','delt','deltb'].forEach(x => put('arm', x, u)); ['farm','forearms'].forEach(x => put('arm', x, w));
+    ['thigh','quads','hams'].forEach(x => put('leg', x, t)); ['shin','calves'].forEach(x => put('leg', x, s));
+    /* кисть: кулак на снаряде, ладонь на опоре, иначе расслабленная */
+    const e = A.end, near = (ex.equip || []).some(q => (q.t === 'bar' || q.t === 'ring' || q.t === 'pbar') && Math.abs(e[1] - q.y) < 3);
+    if (A.hold && near) o['arm'+k+'-hand'] = blob([0,60,120,180,240,300].map(a => addv(e, dirv(a), 5)));
+    else if (A.hold) { const x = v => [e[0] + v[0]*face, e[1] + v[1]]; o['arm'+k+'-hand'] = blob([[-3.4,1],[-2,4],[2,4],[7,.6],[13,-1.6],[13,-3.6],[4,-4],[-2.6,-3.8]].map(x)); }
+    else o['arm'+k+'-hand'] = blob([[0,2.6],[4,3.6],[10,3],[14,1.4],[14,-1],[8,-2.6],[0,-2.6]].map(q => boneF(e, 1, A.a2, face)(q)));
+    /* стопа: пятка, подошва, носок */
+    const fu = dirv(G.footA), fn = dirv(G.footA - 90 * face), fp = ([a, b]) => [G.end[0] + fu[0]*a + fn[0]*b, G.end[1] + fu[1]*a + fn[1]*b];
+    o['leg'+k+'-foot'] = blob([[-3.4,-3],[3,-3.4],[8,1],[14,3.6],[18,5.4],[18,7.6],[8,7.8],[-4,7.8],[-6.4,5.4],[-5,1]].map(fp));
   }
-  set('torso', f.hip, f.sh); set('neckl', f.sh, f.neck);
-  const h = svg.querySelector('[data-s="head"]'); h.setAttribute('cx', f.head[0].toFixed(1)); h.setAttribute('cy', Y(f.head[1]).toFixed(1));
-  if (ex.band) { const bar = ex.equip[0]; set('band', [bar.x, bar.y], f.legN.end); }
-  const pts = [f.sh, f.armN.j, f.armN.end, f.hip, f.legN.j, f.legN.end];
-  svg.querySelector('[data-s="jts"]').innerHTML = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="3"/>`).join('');
+  const T = torsoF(f), t = boneF(f.legN.root, L.th, f.legN.a1, face), h = boneF(f.sh, 1, f.na - 0, -face), hd = boneF(f.neck, 1, f.na, -face);
+  for (const k of ['torso','abs','chest','lats','midback']) o['body-'+k] = blob(SHAPE[k].map(T));
+  o['body-head'] = blob(headPts.map(([a, b]) => hd([a + 7, b]))); o['body-neck'] = blob([...neckPts.map(h)]);
+  o['legN-glutes'] = blob([T([.17,-6.5]), T([.08,-9.8]), T([-.05,-10.6]), t([.1,-9.3]), t([.24,-8]), t([.25,-4]), t([.08,-1]), T([.08,-2.6])]);
+  const P = q => { const p = T(q); return p[0].toFixed(1) + ' ' + Y(p[1]).toFixed(1); };
+  o['body-cuts'] = [.18,.32,.46].map(s => `M${P([s,3.6])}L${P([s,9.6])}`).join('');
+  /* позвоночник проходит ближе к спине; крестец и таз — одно целое, их наклон и показывает подкрутку */
+  const S = [], V = []; for (let i = 0; i <= 13; i++) { const s = .12 + i * .072; S.push([s, i < 9 ? -4.6 : -4.6 + (i - 9) * .5]); }
+  const nk = [.2,.5,.8].map(k => h([k * 11, -1.6 + k * .8])), fmt = p => p[0].toFixed(1) + ' ' + Y(p[1]).toFixed(1);
+  o.spine = 'M' + [...S.map(P), ...nk.map(fmt)].join('L');
+  o.vert = S.map(([s, x]) => `M${P([s, x - 1.7])}L${P([s, x + 1.5])}`).join('') + nk.map(p => `M${fmt(p)}h.1`).join('');
+  o.pelvis = blob([[.15,-5.6],[.17,-1],[.14,4.6],[.05,6],[-.03,3],[-.06,-1],[-.06,-4.6],[.04,-6.6]].map(T));
+  const ln = (a, b) => `M${fmt(a)}L${fmt(b)}`;
+  o.bones = [f.armN, f.legN].map(l => ln(l.root, l.j) + ln(l.j, l.end)).join('') + ln(f.legN.end, f.legN.toe);
+  return o;
+}
+function drawFigure(svg, f, ex){
+  const o = bodyShapes(f, ex);
+  const els = svg._b || (svg._b = [...svg.querySelectorAll('[data-b]')].map(e => [e, e.dataset.b]));
+  for (const [e, k] of els) e.setAttribute('d', o[k]);
+  if (ex.band) { const bar = ex.equip[0], b = svg.querySelector('[data-s="band"]'), e = f.legN.end; b.setAttribute('x1', bar.x); b.setAttribute('y1', Y(bar.y)); b.setAttribute('x2', e[0].toFixed(1)); b.setAttribute('y2', Y(e[1]).toFixed(1)); }
+  const pts = [f.shj, f.armN.j, f.armN.end, f.hip, f.legN.j, f.legN.end];
+  svg.querySelector('[data-s="jts"]').innerHTML = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="1.9"/>`).join('');
 }
 const DEFAULT_SEQ = [{to:1, dur:1, hold:0.4}, {to:0, dur:2, hold:0.4}];
 const demoOf = id => typeof id === 'string' && id.startsWith('w:') ? CONFIG.warmup.demos[id.slice(2)] : EXD(id);
 function mountPlayer(host, exId, bare){
-  const ex = typeof exId === 'object' ? exId : demoOf(exId); if (!ex || !host) return;
-  const poses = getPoses(ex), face = ex.face || 1;
-  host.innerHTML = `<div class="player"><div class="figw ${S.settings.animCollapsed ? 'hide' : ''}">${figureSVG(ex)}</div>
+  const good = typeof exId === 'object' ? exId : demoOf(exId); if (!good || !host) return;
+  if (good.mount) return good.mount(host, good, bare);   // у демо свой рисовальщик (вид спереди, крупный план)
+  let ex = good, poses = getPoses(ex); const face = ex.face || 1, box = !bare;
+  host.innerHTML = `<div class="player"><div class="figw ${S.settings.animCollapsed ? 'hide' : ''}">${figureSVG(ex, !box)}</div>
+    ${!bare && ex.bad ? `<div class="pmode" role="group" aria-label="Что показать"><button data-m="good">Правильно</button><button data-m="bad">Ошибка</button></div>` : ''}
+    ${!bare && ex.back ? `<p class="pback" aria-live="polite"></p>` : ''}
     <div class="pctl ${bare ? 'hide' : ''}"><button data-p="pause">Пауза</button><button data-p="s05">0,5×</button><button data-p="s1">1×</button><button data-p="fold">${S.settings.animCollapsed ? 'Показать' : 'Свернуть'}</button></div></div>`;
   if (bare) host.querySelector('.figw').classList.remove('hide');
-  const svg = host.querySelector('svg'), wrap = host.querySelector('.figw');
+  let svg = host.querySelector('svg'); const wrap = host.querySelector('.figw');
   let paused = false, t = 0, last = performance.now();
   const segs = [];
   if (!ex.hold) { let cur = 0; for (const st of (ex.seq || DEFAULT_SEQ)) { segs.push({a:cur, b:st.to, d:st.dur}); if (st.hold) segs.push({a:st.to, b:st.to, d:st.hold}); cur = st.to; } }
@@ -1205,7 +1388,15 @@ function mountPlayer(host, exId, bare){
     for (const sg of segs) { if (tt <= sg.d) return lerpPose(poses[sg.a], poses[sg.b], ease(tt / sg.d)); tt -= sg.d; }
     return poses[0];
   }
+  function setMode(bad){
+    ex = bad ? {...good, poses:good.bad.poses, m:good.bad.m || good.m, holdPose:0, isBad:true} : good;
+    poses = getPoses(ex); wrap.innerHTML = figureSVG(ex, !box); svg = wrap.querySelector('svg');
+    drawFigure(svg, solvePose(poseAt(t), face), ex); ui();
+  }
+  const pm = host.querySelector('.pmode'); if (pm) pm.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { e.stopPropagation(); setMode(b.dataset.m === 'bad'); } };
   function ui(){
+    const pb = host.querySelector('.pback'); if (pb) { pb.classList.toggle('isbad', !!ex.isBad); pb.innerHTML = ex.isBad ? `<b>Ошибка.</b> ${esc(good.bad.t)}` : `<b>Спина.</b> ${esc(good.back)}`; }
+    if (pm) pm.querySelectorAll('button').forEach(b => { const on = (b.dataset.m === 'bad') === !!ex.isBad; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     host.querySelector('[data-p="pause"]').textContent = paused ? 'Пуск' : 'Пауза';
     host.querySelector('[data-p="s05"]').classList.toggle('on', S.settings.animSpeed === 0.5);
     host.querySelector('[data-p="s1"]').classList.toggle('on', S.settings.animSpeed !== 0.5);
@@ -1232,7 +1423,7 @@ function mountPlayer(host, exId, bare){
    В консоли: validatePoses() → [] если всё в порядке. */
 function validatePoses(){
   const errs = [];
-  for (const [id, ex] of [...Object.entries(CONFIG.exercises), ...Object.entries(CONFIG.warmup.demos).map(([k, v]) => ['разминка:' + k, v])]) {
+  for (const [id, ex] of [...Object.entries(CONFIG.exercises), ...Object.entries(CONFIG.exercises).filter(([, e]) => e.bad).map(([k, e]) => ['ошибка:' + k, {...e, poses:e.bad.poses}]), ...Object.entries(CONFIG.warmup.demos).filter(([, v]) => v.poses).map(([k, v]) => ['разминка:' + k, v])]) {
     const poses = getPoses(ex), face = ex.face || 1, n = poses.length;
     const pairs = n === 1 ? [[0,0]] : []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) pairs.push([i,j]);
     for (const [a, b] of pairs) for (let k = 0; k <= 20; k++) {
