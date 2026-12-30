@@ -200,7 +200,8 @@ body.tabs #tabs{display:flex}
 .pctl button.on{color:var(--ac);border-color:var(--ac)}
 .mmap{display:flex;justify-content:center;gap:18px;margin-top:10px}
 .mmap figure{margin:0;text-align:center;font-size:12px;color:var(--mu)}
-.mmap svg{width:84px;height:auto;display:block}
+.mmap svg{width:min(124px,34vw);margin-bottom:4px;height:auto;display:block}
+.mleg{flex-direction:column;align-items:center;gap:4px!important;text-align:center;font-size:14px!important}
 .legend{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--mu);margin-top:6px;flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 details{margin-top:10px}
@@ -1359,6 +1360,7 @@ function mountPlayer(host, exId, bare){
     ex = bad ? {...good, poses:good.bad.poses, m:good.bad.m || good.m, holdPose:0, isBad:true} : good;
     poses = getPoses(ex); wrap.innerHTML = figureSVG(ex, !box); svg = wrap.querySelector('svg');
     drawFigure(svg, solvePose(poseAt(t), face), ex); ui();
+    const mm = host.parentElement && host.parentElement.querySelector('.mmapw'); if (mm) mm.outerHTML = muscleMap(ex.m, bad);
   }
   const pm = host.querySelector('.pmode'); if (pm) pm.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { e.stopPropagation(); setMode(b.dataset.m === 'bad'); } };
   function ui(){
@@ -1610,30 +1612,53 @@ function validateWarm(){
 }
 window.validateWarm = validateWarm;
 
-/* Карта мышц */
-function muscleMap(m){
-  const p = new Set(m.p || []), s = new Set(m.s || []);
-  const c = k => p.has(k) ? 'fill="#9bd56d"' : s.has(k) ? 'fill="#9bd56d" fill-opacity=".35"' : 'fill="#334033"';
-  const base = `<g fill="#222b22"><circle cx="45" cy="14" r="10"/><rect x="40" y="22" width="10" height="8"/><path d="M26 30 h38 l4 30 -6 34 h-34 l-6 -34z"/>
-    <rect x="12" y="34" width="12" height="62" rx="6"/><rect x="66" y="34" width="12" height="62" rx="6"/><rect x="29" y="92" width="15" height="84" rx="7"/><rect x="46" y="92" width="15" height="84" rx="7"/></g>`;
-  const front = `<svg viewBox="0 0 90 180">${base}
-    <ellipse cx="36" cy="44" rx="9" ry="6.5" ${c('chest')}/><ellipse cx="54" cy="44" rx="9" ry="6.5" ${c('chest')}/>
-    <circle cx="23" cy="38" r="6" ${c('delt')}/><circle cx="67" cy="38" r="6" ${c('delt')}/>
-    <ellipse cx="18" cy="57" rx="4.5" ry="9" ${c('biceps')}/><ellipse cx="72" cy="57" rx="4.5" ry="9" ${c('biceps')}/>
-    <ellipse cx="17" cy="80" rx="4" ry="11" ${c('forearms')}/><ellipse cx="73" cy="80" rx="4" ry="11" ${c('forearms')}/>
-    <rect x="38" y="54" width="14" height="30" rx="5" ${c('abs')}/>
-    <ellipse cx="36.5" cy="114" rx="6.5" ry="18" ${c('quads')}/><ellipse cx="53.5" cy="114" rx="6.5" ry="18" ${c('quads')}/>
-    <ellipse cx="36.5" cy="152" rx="4.5" ry="12" ${c('calves')}/><ellipse cx="53.5" cy="152" rx="4.5" ry="12" ${c('calves')}/></svg>`;
-  const back = `<svg viewBox="0 0 90 180">${base}
-    <path d="M36 30 h18 l3 10 -12 14 -12 -14z" ${c('midback')}/>
-    <ellipse cx="33" cy="60" rx="6.5" ry="14" ${c('lats')}/><ellipse cx="57" cy="60" rx="6.5" ry="14" ${c('lats')}/>
-    <ellipse cx="18" cy="57" rx="4.5" ry="9" ${c('triceps')}/><ellipse cx="72" cy="57" rx="4.5" ry="9" ${c('triceps')}/>
-    <ellipse cx="17" cy="80" rx="4" ry="11" ${c('forearms')}/><ellipse cx="73" cy="80" rx="4" ry="11" ${c('forearms')}/>
-    <circle cx="37" cy="98" r="8" ${c('glutes')}/><circle cx="53" cy="98" r="8" ${c('glutes')}/>
-    <ellipse cx="36.5" cy="124" rx="6" ry="14" ${c('hams')}/><ellipse cx="53.5" cy="124" rx="6" ry="14" ${c('hams')}/>
-    <ellipse cx="36.5" cy="153" rx="5" ry="12" ${c('calves')}/><ellipse cx="53.5" cy="153" rx="5" ry="12" ${c('calves')}/></svg>`;
-  return `<div class="mmap"><figure>${front}спереди</figure><figure>${back}сзади</figure></div>
-    <div class="legend"><span><i style="background:#9bd56d"></i>основные</span><span><i style="background:rgba(155,213,109,.35)"></i>вспомогательные</span></div>`;
+/* Карта мышц: вид спереди и сзади. Точки — правая половина тела [отступ от оси, высота сверху], левая зеркалится.
+   [мышца или null, вид f/b/fb, контур] */
+const MAP_BODY = [
+  [[-2,1.6],[2,1.8],[6.4,4.6],[8.4,11],[7.8,18],[5,24],[1.6,26.6],[-2,26.6],[-3,14]],
+  [[-3,25],[5,25],[5.6,31.5],[12,35.4],[19,38],[20.8,46],[18.8,58],[16,69],[14.8,78],[16,88],[18.2,98],[14,104],[-3,104]],
+  [[1,99],[9,92],[17.6,93],[18.9,105],[17.9,122],[14.7,139],[14.3,148],[15.4,158],[13.3,174],[10.8,186],[13,194],[9.6,196],[6,194.5],[6.4,186],[5.3,172],[4.7,158],[5.4,146],[4,130],[1.2,109]],
+  [[16.5,39],[21.5,39],[26,44],[27.6,54],[29.6,64],[31.2,74],[34.2,84],[34.8,94],[35.6,101],[33.4,103],[31.6,101],[29,92],[26.4,82],[24.6,73],[21.8,62],[18.8,52]],
+  [[31.4,99],[35.6,99.5],[38.2,106],[37.8,114],[35.4,117.5],[33.4,115],[32,107]]
+];
+const MAP_MUSC = [
+  [null,'f',[[5.6,31.8],[9,34.4],[13.5,36.8],[7,38],[3,37]]],
+  ['chest','f',[[.8,44],[8,41.6],[15.6,43],[18.6,48.6],[15.4,55.6],[8,58.4],[.8,56.4]]],
+  ['delt','f',[[15.2,38.6],[21,39.8],[25.2,45],[25.6,52.6],[22.6,55],[19.8,49],[16.6,43]]],
+  ['biceps','f',[[21.6,55.6],[25.6,54.6],[28.2,62],[28.8,70],[26.2,72],[23.4,65.6]]],
+  [null,'f',[[9.2,60.6],[16.6,58.4],[14.6,70],[13.6,80],[14.4,87],[11,92],[8.6,84]]],
+  ['abs','f',[[.7,60.4],[4,59.8],[7.4,60.8],[7.6,64],[7.2,66.6],[4,67.2],[.7,67]]],
+  ['abs','f',[[.7,68.4],[4,68.6],[7.2,68],[7.5,71.4],[7.2,74.6],[4,75.2],[.7,75]]],
+  ['abs','f',[[.7,76.4],[4,76.6],[7.2,76],[7.5,79.6],[7,83],[4,83.6],[.7,83.4]]],
+  ['abs','f',[[.7,84.8],[4,85],[7,84.6],[6.6,91],[4.2,97],[1.8,100],[.7,100]]],
+  [null,'f',[[2,105],[6.2,101],[5.6,112],[4,117],[2.6,113]]],
+  ['quads','f',[[13.2,97],[17.6,102],[17,120],[14.4,136],[12,134],[12.6,116]]],
+  ['quads','f',[[7.6,100],[12.2,98.6],[11.7,116],[10.9,134],[8.4,130],[6.6,115]]],
+  ['quads','f',[[4.6,118],[6.6,121],[8,132],[9.2,138],[7.4,143],[5.6,139],[4.4,128]]],
+  [null,'f',[[10,140],[12.4,142.5],[12.2,146.5],[10,148.5],[7.8,146.5],[7.8,142.5]]],
+  ['calves','f',[[12.6,151],[14.9,158],[13.2,170],[11.8,174],[11.6,162]]],
+  ['calves','f',[[5.6,152],[7.4,157],[7.6,166],[6.4,171],[5.3,161]]],
+  ['midback','b',[[.5,27],[4.2,28],[5.4,33],[14.4,37.8],[9.4,46],[5,57],[.5,69]]],
+  [null,'b',[[15,38.8],[21,39.8],[25.2,45],[25.6,52.4],[21,52],[15.4,45.4]]],
+  [null,'b',[[10.4,47],[15,47],[18.4,52.4],[12.4,54.8],[7,55.8]]],
+  ['lats','b',[[18.5,54.4],[17.6,62],[14.6,72],[8.6,82],[1.4,88],[1.2,71],[5.8,58.4],[12,56.2]]],
+  ['triceps','b',[[20.6,53.4],[25.4,54],[28.2,62],[29,70],[25.8,71.6],[22.6,63]]],
+  ['forearms','fb',[[26,75],[30.4,74.6],[33.4,84],[34,93],[32.4,97],[29.6,90],[27.4,82]]],
+  ['glutes','b',[[.8,89],[7,86.6],[14.4,89],[17.6,97.6],[15,106],[7,108.8],[.8,105]]],
+  ['hams','b',[[9.8,111],[16.8,107],[16.6,121],[13.6,137],[11,134]]],
+  ['hams','b',[[2.6,110],[8.6,111.4],[9.6,126],[8.6,139],[6,138],[3.8,124]]],
+  ['calves','b',[[10.3,149],[13.6,150],[15,159],[13,170],[10.4,168]]],
+  ['calves','b',[[9.3,149],[6.2,150.4],[5.1,160],[6.8,171],[9.3,169]]]
+];
+function muscleMap(m, bad){
+  const p = m.p || [], s = m.s || [], C = (bad ? PAL_BAD : PAL).N;
+  const both = pts => [1, -1].map(k => blob(pts.map(([x, y]) => [50 + x * k, 255 - y]))).join('');
+  const body = MAP_BODY.map(pts => [1, -1].map(k => `<path d="${blob(pts.map(([x, y]) => [50 + x * k, 255 - y]))}"/>`).join('')).join('');
+  const view = v => `<svg viewBox="9 0 82 198" aria-hidden="true"><g fill="${C.base}">${body}</g>
+    ${MAP_MUSC.filter(x => x[1].includes(v)).map(([k, , pts]) => `<path d="${both(pts)}" fill="${p.includes(k) ? C.p : s.includes(k) ? C.s : C.mus}"/>`).join('')}</svg>`;
+  const names = l => l.map(k => CONFIG.muscles[k].toLowerCase()).join(', ');
+  return `<div class="mmapw"><div class="mmap"><figure>${view('f')}спереди</figure><figure>${view('b')}сзади</figure></div>
+    <div class="legend mleg">${p.length ? `<span><i style="background:${C.p}"></i>${bad ? 'работают' : 'основные'}: ${names(p)}</span>` : ''}${s.length ? `<span><i style="background:${C.s}"></i>${bad ? 'слабее' : 'помогают'}: ${names(s)}</span>` : ''}</div></div>`;
 }
 function techBlock(id, block = 9){
   const ex = EXD(id);
