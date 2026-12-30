@@ -68,7 +68,7 @@ button,input,textarea{font-family:var(--ff)}
 .wstep h2{margin:0 0 2px;font-size:24px;line-height:1.2}
 .wnote{margin:0 0 10px;color:var(--ac);font-weight:600}
 .wrow{display:flex;gap:12px;align-items:center}
-.wrow #wanim{flex:1.2;min-width:0}
+.wrow #wanim{flex:2.1;min-width:0}
 .wtimer{flex:1;min-width:0;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wtimer svg{display:block;width:100%;height:auto;transform:rotate(-90deg)}
 .wtimer circle{fill:none;stroke-width:8}
@@ -405,17 +405,17 @@ const CONFIG = {
     jointMult: [[20,0.8],[10,1],[0,1.3],[-99,1.6]],   // [от t°, множитель суставной части]
     tagNames: {pull:'тяга', dip:'брусья', push:'отжимания', legs:'ноги', core:'пресс'},
     items: [
-      {id:'neck',      name:'Наклоны головы',          note:'5 вперёд-назад, 5 к плечам', sec:25, joint:true, reps1:5, parts:[{n:'Вперёд-назад'}, {n:'К плечам', say:'Теперь к плечам'}],
+      {id:'neck',      name:'Наклоны головы',          note:'5 вперёд-назад, 5 к плечам', sec:40, joint:true, reps1:5, parts:[{n:'Вперёд-назад'}, {n:'К плечам', say:'Теперь к плечам'}],
         cues:['Медленно наклони голову вперёд, потом назад','Затем к правому и к левому плечу','Без рывков, круги головой не делай']},
       {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true, reps1:10, parts:[{n:'Вперёд', first:'Сначала вперёд'}, {n:'Назад', say:'Теперь назад'}],
         cues:['Руки прямые, круги большие','10 вперёд, затем 10 назад','Плечи не поднимай к ушам']},
-      {id:'wrists',    name:'Круги кистями',           note:'по 8 в каждую сторону', sec:20, joint:true, need:['push','dip'], reps1:8, parts:[{n:'В одну сторону'}, {n:'В другую', say:'В другую сторону'}],
+      {id:'wrists',    name:'Круги кистями',           note:'по 8 в каждую сторону', sec:25, joint:true, need:['push','dip'], reps1:8, parts:[{n:'В одну сторону'}, {n:'В другую', say:'В другую сторону'}],
         cues:['Локти у боков, предплечья вперёд и неподвижны','Кулаки расслаблены, рисуй ими круги','Крутится только кисть']},
-      {id:'elbows',    name:'Круги предплечьями',      note:'локти на месте, по 8 в каждую сторону', sec:20, joint:true, need:['push','dip'], reps1:8, parts:[{n:'Внутрь'}, {n:'Наружу', say:'Теперь наружу'}],
+      {id:'elbows',    name:'Круги предплечьями',      note:'локти на месте, по 8 в каждую сторону', sec:25, joint:true, need:['push','dip'], reps1:8, parts:[{n:'Внутрь'}, {n:'Наружу', say:'Теперь наружу'}],
         cues:['Подними локти в стороны до высоты плеч','Локти не двигаются, предплечья рисуют круги перед тобой','Внизу кисти смотрят в пол, вверху — в небо']},
       {id:'palms',     name:'Перекаты на ладонях',     note:'10 раз вперёд-назад', sec:20, joint:true, need:['push','dip'], floor:true, reps1:10, prep:9,
         cues:['Встань на четвереньки, ладони под плечами, руки прямые','Мягко подай плечи вперёд за ладони и вернись','Запястья должны тянуться, а не болеть']},
-      {id:'hip_circles', name:'Круги тазом',           note:'8 в каждую сторону', sec:30, joint:true, need:['legs','core'], reps1:8, parts:[{n:'В одну сторону'}, {n:'В другую', say:'В другую сторону'}],
+      {id:'hip_circles', name:'Круги тазом',           note:'8 в каждую сторону', sec:40, joint:true, need:['legs','core'], reps1:8, parts:[{n:'В одну сторону'}, {n:'В другую', say:'В другую сторону'}],
         cues:['Ноги чуть шире плеч, руки на поясе','Таз рисует большой круг: вперёд, вбок, назад, вбок','Плечи и стопы почти на месте']},
       {id:'leg_swings', name:'Махи ногами',            note:'8 на каждую ногу', sec:30, joint:true, need:['legs','core'], reps1:8, prep:9, parts:[{n:'Правая нога', first:'Сначала правая нога'}, {n:'Левая нога', say:'Теперь левая нога'}],
         cues:['Держись за опору рукой с другой стороны','8 свободных махов вперёд-назад, корпус прямой','Нога как маятник, без рывка в конце']},
@@ -466,7 +466,7 @@ const CONFIG = {
       {sh:[166.7,46], straight:true, arms:{ik:[150,100]}, legs:{ik:[34,8]}},
       {sh:[154.1,76], straight:true, arms:{ik:[150,100]}, legs:{ik:[34,8]}} ],
     rrowf: [
-      {sh:[178,50],    straight:true, arms:{ik:[155,100]}, legs:{ik:[40,52]}},
+      {sh:[178,48.2],  straight:true, arms:{ik:[155,100]}, legs:{ik:[40,52]}},
       {sh:[174.2,84],  straight:true, arms:{ik:[155,100]}, legs:{ik:[40,52]}} ],
     dip: [
       {sh:[132,163], torso:72, arms:{ik:[140,125]}, legs:{ang:[-105,75]}},
@@ -483,8 +483,8 @@ const CONFIG = {
       {sh:[203.2,26], straight:true, arms:{ik:[205,4]}, legs:{ik:[70,62], foot:-62}},
       {sh:[207.9,58], straight:true, arms:{ik:[205,4]}, legs:{ik:[70,62], foot:-62}} ],
     pike: [
-      {hip:[124,86], torso:-50, arms:{ik:[170,4]}, legs:{ik:[80,18], foot:-55}},
-      {hip:[116,90], torso:-41, arms:{ik:[170,4]}, legs:{ik:[80,18], foot:-55}} ],
+      {hip:[130.2,75.6], torso:-55, arms:{ik:[170,4]}, legs:{ik:[68,18], foot:-55}},
+      {hip:[111.4,91.8], torso:-42, arms:{ik:[170,4]}, legs:{ik:[68,18], foot:-55}} ],
     squat: [
       {hip:[102,48], torso:58, arms:{ang:[5,10]},   legs:{ik:[130,8], foot:0}},
       {hip:[130,93], torso:90, arms:{ang:[-75,15]}, legs:{ik:[130,8], foot:0}} ],
@@ -589,7 +589,7 @@ const CONFIG = {
       tips:['Стопы на скамье, руки на земле','Пресс и ягодицы напряжены','Взгляд вниз-вперёд'],
       errors:['Прогиб в пояснице','Локти разлетаются в стороны']},
     pike: {name:'Пайк-отжимания', back:'Прямая, таз — самая высокая точка.', 
-      bad:{t:'Таз опустился: это уже обычное отжимание, плечам легче.', m:{p:['chest','triceps'],s:['delt']}, poses:[{hip:[128,50],torso:-20,arms:{ik:[170,4]},legs:{ik:[56,18],foot:-55}},{hip:[120,54],torso:3,arms:{ik:[170,4]},legs:{ik:[56,18],foot:-55}}]},
+      bad:{t:'Таз опустился: это уже обычное отжимание, плечам легче.', m:{p:['chest','triceps'],s:['delt']}, poses:[{hip:[120,56],torso:-22,arms:{ik:[170,4]},legs:{ik:[46,18],foot:-55}},{hip:[118,64],torso:-5,arms:{ik:[170,4]},legs:{ik:[46,18],foot:-55}}]},
       unit:'reps', poses:'pike', equip:[], def:[6,10],
       m:{p:['delt','triceps'], s:['chest','abs']},
       tips:['Таз высоко, тело буквой «Λ»','Опускай макушку к точке перед ладонями','Локти назад, не в стороны'],
@@ -1172,7 +1172,11 @@ function solvePose(p, face){
 function lerpPose(a, b, t){
   if (typeof a === 'number') return a + (b - a) * t;
   if (Array.isArray(a)) return a.map((v, i) => lerpPose(v, b[i], t));
-  if (a && typeof a === 'object') { const o = {}; for (const k in a) o[k] = (b && k in b) ? lerpPose(a[k], b[k], t) : a[k]; return o; }
+  if (a && typeof a === 'object') { const o = {}; for (const k in a) o[k] = (b && k in b) ? lerpPose(a[k], b[k], t) : a[k];
+    if (a.straight && b && b.straight && a.legs.ik && b.legs.ik) {   // тело — жёсткая линия: плечо идёт по дуге вокруг стопы, иначе посреди повтора сгибаются колени
+      const len = p => Math.hypot(p.sh[0]-p.legs.ik[0], p.sh[1]-p.legs.ik[1]);
+      o.sh = addv(o.legs.ik, dirv(lerpPose(angOf(a.legs.ik, a.sh), angOf(b.legs.ik, b.sh), t)), lerpPose(len(a), len(b), t)); }
+    return o; }
   return a;
 }
 const getPoses = ex => typeof ex.poses === 'string' ? CONFIG.poseSets[ex.poses] : ex.poses;
@@ -1411,6 +1415,7 @@ function validatePoses(){
         for (const p of [l.j, l.end]) if (p[1] < -1.5) errs.push(`${id} ${L}: ниже земли`);
         if (l.toe && l.toe[1] < -1.5) errs.push(`${id} ${L}: стопа ниже земли`);
       }
+      if (poses[a].straight && !poses[a].sag) { const l = f.legN, g = Math.abs((angOf(l.j, l.end) - angOf(l.root, l.j) + 540) % 360 - 180); if (g > 25) errs.push(`${id}: тело не прямое, колено согнуто на ${g.toFixed(0)}° (t=${k/20})`); }
       if (f.head[1] - CONFIG.body.head < -1.5) errs.push(`${id}: голова ниже земли`);
     }
   }
@@ -1459,6 +1464,7 @@ function body3(o){
 }
 const cyc = u => (1 - Math.cos(2 * Math.PI * u)) / 2;     // 0 → 1 → 0 плавно
 const cycH = u => { const x = cyc(u); return x*x*(3 - 2*x); };   // то же с паузой в крайних точках
+const pushHold = u => ease(u < 0.2 ? u/0.2 : u > 0.92 ? (1-u)/0.08 : 1);   // упор: вытолкнул плечи вниз и держишь
 const LEGS = {legR:{t:[0,8,11]}, legL:{t:[0,8,-11]}}, ARMS = {armR:{d:[0.02,-1,0.14], f:[0.18,-1,0.06]}, armL:{d:[0.02,-1,-0.14], f:[0.18,-1,-0.06]}};
 const both = fn => ({armR:fn(1), armL:fn(-1)});
 const BAR_Y = 232, HANG_SH = BAR_Y - W3.ua - W3.fa;       // вис: руки прямые, плечо ровно на длину руки ниже перекладины
@@ -1468,7 +1474,7 @@ function hangPose(up, sway = 0){                          // up: 0 — плеч�
     legR:{d:[0.10,-1,0.05], f:[-0.45,-1,0.02], ft:[0.5,-0.8,0]}, legL:{d:[0.10,-1,-0.05], f:[-0.45,-1,-0.02], ft:[0.5,-0.8,0]}});
 }
 const WARM3 = {
-  pulse:{name:'Бег на месте', T:0.75, cam:{yaw:28, pitch:4}, pose:u => {
+  pulse:{name:'Бег на месте', T:0.75, cam:{yaw:28, pitch:4, at:[4,86,0], zoom:1.35}, pose:u => {
     const a = Math.sin(2*Math.PI*u), leg = k => { const up = Math.max(0, k), t = up*78*RAD;   // k > 0 — колено поднято
       return up > 0.02 ? {d:[Math.sin(t), -Math.cos(t), 0], f:[-0.55*up, -1, 0], ft:[1, -0.35*up, 0]} : null; };
     const y = 92 + 3*Math.abs(a), arm = (k, s) => ({d:[k*0.75 - 0.1, -1, s*0.22], f:[0.9 + k*0.35, 0.25 + k*0.6, -s*0.2]});   // рука работает с противоположной ногой
@@ -1476,10 +1482,10 @@ const WARM3 = {
   neck:{name:'Наклоны головы', hl:['neck'], cam:[{yaw:15, pitch:0, at:[4,138,0], zoom:2.1}, {yaw:90, pitch:0, at:[0,138,0], zoom:2.1}], pose:(u, p) => {
     const s = Math.sin(2*Math.PI*u), k = Math.sign(s) * Math.pow(Math.abs(s), 0.7);
     return body3({pel:[0,92,0], lean:0, head:p ? [0, 36*k] : [k > 0 ? 48*k : 34*k, 0], ...ARMS, ...LEGS}); }},
-  shoulders:{name:'Круги руками', hl:['sh'], trace:f => f.armR.end, cam:{yaw:35, pitch:6}, pose:(u, p) => {
+  shoulders:{name:'Круги руками', hl:['sh'], trace:f => f.armR.end, cam:{yaw:35, pitch:6, at:[0,104,0], zoom:1.15}, pose:(u, p) => {
     const a = (p ? 1 : -1) * 2*Math.PI*u + Math.PI/2, c = Math.cos(a);                        // вперёд: сверху — вперёд — вниз
     return body3({pel:[0,92,0], lean:0, ...both(s => ({d:[c, Math.sin(a), s*(0.28 + (c < 0 ? 0.3*-c : 0))]})), ...LEGS}); }},
-  wrists:{name:'Круги кистями', hl:['wr'], traceTip:true, cam:{yaw:60, pitch:14, at:[34,112,0], zoom:2.5}, pose:(u, p) => {
+  wrists:{name:'Круги кистями', hl:['wr'], traceTip:true, cam:{yaw:62, pitch:12, at:[36,111,0], zoom:3.3}, pose:(u, p) => {
     const a = (p ? -1 : 1) * 2*Math.PI*u, k = 0.85;                                            // предплечья стоят, крутится только кисть
     return body3({pel:[0,92,0], lean:0, ...both(s => ({d:[0.35,-1,s*0.25], f:[1,0.22,0], h:[1, 0.22 + k*Math.sin(a), s*k*Math.cos(a)]})), ...LEGS}); }},
   elbows:{name:'Круги предплечьями', hl:['el'], trace:f => f.armR.end, trace2:f => f.armL.end, cam:{yaw:90, pitch:4, at:[0,122,0], zoom:1.4}, pose:(u, p) => {
@@ -1494,29 +1500,29 @@ const WARM3 = {
     return body3({pel, ch, prot:0, shr:4, head:[-18, 0], fist:!!fist, ...both(s => ({t:[0, hy, s*z], h:fist ? [0,-1,0] : [1,0,0], pole:[-1,0,0]})),
       legR:{d:[kx-pel[0], 6-pel[1], 0], f:[-1,0,0], ft:[-1,-0.05,0]}, legL:{d:[kx-pel[0], 6-pel[1], 0], f:[-1,0,0], ft:[-1,-0.05,0]}}); }},
   hip_circles:{name:'Круги тазом', hl:['pel'], trace:f => [f.pel[0]*2.3, 90, f.pel[2]*2.3], cam:{yaw:62, pitch:22, at:[0,92,0], zoom:1.25}, pose:(u, p) => {
-    const a = (p ? -1 : 1) * 2*Math.PI*u, pel = [12*Math.cos(a), 88, 13*Math.sin(a)], ch = [-0.15*pel[0], 141, -0.15*pel[2]];   // стопы и плечи почти на месте
+    const a = (p ? -1 : 1) * 2*Math.PI*u, pel = [12*Math.cos(a), 91.6 - 1.5*Math.sin(a)**2, 13*Math.sin(a)], ch = [-0.15*pel[0], 143, -0.15*pel[2]];   // стопы и плечи почти на месте
     return body3({pel, ch, ...both(s => ({t:[pel[0]+3, pel[1]+11, pel[2]+s*14], pole:[-0.35, 0, s], h:[0.6,-0.6,-s*0.5]})), legR:{t:[0,8,18]}, legL:{t:[0,8,-18]}}); }},
-  leg_swings:{name:'Махи ногой', hl:['hipj'], cam:[{yaw:16, pitch:5}, {yaw:164, pitch:5}], pose:(u, p) => {
+  leg_swings:{name:'Махи ногой', hl:['hipj'], cam:[{yaw:16, pitch:5, at:[6,86,0], zoom:1.35}, {yaw:164, pitch:5, at:[6,86,0], zoom:1.35}], pose:(u, p) => {
     const t = (8 + 42*Math.sin(2*Math.PI*u)) * RAD, k = p ? 'L' : 'R', o = p ? 'R' : 'L', s = p ? -1 : 1, b = t < 0 ? 0.35 : 0.12;   // вперёд до 50°, назад до 34°
     return {...body3({pel:[0,93,0], lean:-t*6, ['leg'+k]:{d:[Math.sin(t), -Math.cos(t), s*0.05], f:[Math.sin(t-b), -Math.cos(t-b), s*0.05], ft:[Math.cos(t-b), Math.sin(t-b), 0]}, ['leg'+o]:{t:[0,8,-s*8]},
       ['arm'+o]:{t:[20,112,-s*30], h:[0,1,0], pole:[0,-1,-s*0.4]}, ['arm'+k]:{d:[-0.1,-1,s*0.35], f:[0.25,-1,s*0.1]}}), post:[20, -s*30], swing:k}; }},
-  squat:{name:'Неглубокие приседания', hl:['kn'], cam:{yaw:34, pitch:5}, pose:u => { const k = cycH(u);
+  squat:{name:'Неглубокие приседания', hl:['kn'], cam:{yaw:34, pitch:5, at:[2,86,0], zoom:1.35}, pose:u => { const k = cycH(u);
     return body3({pel:[-17*k, 93 - 26*k, 0], lean:26*k, head:[-14*k, 0], legR:{t:[2,8,12]}, legL:{t:[2,8,-12]},
       ...both(s => ({d:[0.05 + 1.2*k, -1 + 0.95*k, s*0.12], f:[0.2 + k, -1 + k, s*0.04]}))}); }},
-  scap_push:{name:'Отжимания лопатками', hl:['scap'], arrow:true, cam:{yaw:14, pitch:5, at:[-46,48,0], zoom:1.25}, pose:u => {
+  scap_push:{name:'Отжимания лопатками', hl:['scap'], arrow:true, cam:{yaw:24, pitch:26, at:[-46,48,0], zoom:1.3}, pose:u => {
     const k = cycH(u), z = 17, shY = 5 + W3.ua + W3.fa - 0.1, prot = -6 + 13*k, ank = [-138, 14, 0];   // руки прямые: грудь ходит вверх-вниз между плечами
     let ch = [2, shY + prot, 0]; const ln = V3.norm(V3.sub(ch, ank)), pel = V3.add(ch, ln, -W3.torso), fw = V3.cross(ln, [0,0,1]);
     const hp = V3.sub(ank, pel), leg = s => ({t:[ank[0] + (V3.len(hp) - W3.th - W3.sh > 0 ? V3.len(hp) - W3.th - W3.sh + 0.3 : 0), ank[1] + 0.5, s*9], ft:[0.35,-1,0], pole:[0,-1,0]});
     return body3({pel, ch, prot, head:[-22, 0], fist:false, ...both(s => { const sh = V3.add(V3.add(V3.add(ch, [0,0,1], s*W3.shw), ln, -4), fw, prot); return {t:[sh[0], sh[1] - W3.ua - W3.fa + 0.1, sh[2]], h:[1,0,0]}; }), legR:leg(1), legL:leg(-1)}); }},
-  dip_sup:{name:'Упор на брусьях', hl:['sh'], arrow:true, bars:122, cam:{yaw:58, pitch:6, at:[0,122,0], zoom:1.05}, pose:(u, p) => {
+  dip_sup:{name:'Упор на брусьях', hl:['sh'], arrow:true, bars:122, T:5, cam:{yaw:58, pitch:6, at:[0,122,0], zoom:1.05}, pose:(u, p) => {
     if (p === 1) return WARM3.stand.pose(u);
-    const k = cycH(Math.min(1, u)), shr = 6 - 10*k, z = 21, dy = Math.sqrt((W3.ua+W3.fa)**2 - (z - W3.shw)**2) - 0.1, ch = [3, 126 + dy + 4 - shr, 0];
+    const k = pushHold(u), shr = 6 - 10*k, z = 21, dy = Math.sqrt((W3.ua+W3.fa)**2 - (z - W3.shw)**2) - 0.1, ch = [3, 126 + dy + 4 - shr, 0];
     return body3({pel:[0, ch[1] - 51.9, 0], ch, shr, ...both(s => ({t:[3, 126, s*z], h:[0.4,-1,0], pole:[-1,0,0]})),
       legR:{d:[0.06,-1,0.03], f:[-0.75,-0.6,0], ft:[0,-1,0]}, legL:{d:[0.06,-1,-0.03], f:[-0.75,-0.6,0], ft:[0,-1,0]}}); }},
   palms_fist:{name:'Перекаты на кулаках', hl:['wr'], cam:{yaw:14, pitch:6, at:[-14,44,0], zoom:1.35}, pose:u => WARM3.palms.pose(u, 0, true)},
   hang:{name:'Вис', hl:['sh'], bar:BAR_Y, T:4, cam:{yaw:62, pitch:-3, at:[0,122,0]}, pose:u => hangPose(0.55, 1.5*Math.sin(2*Math.PI*u))},
   scap_pull:{name:'Лопаточные подтягивания', hl:['scap'], arrow:true, bar:BAR_Y, cam:{yaw:-72, pitch:0, at:[0,178,0], zoom:1.7}, pose:u => hangPose(cycH(u))},
-  stand:{name:'Отдых', T:1.1, cam:{yaw:50, pitch:4}, pose:u => { const a = Math.sin(2*Math.PI*u), b = Math.cos(2*Math.PI*u);   // стоит, встряхивает руки
+  stand:{name:'Отдых', T:1.1, cam:{yaw:50, pitch:4, at:[0,86,0], zoom:1.35}, pose:u => { const a = Math.sin(2*Math.PI*u), b = Math.cos(2*Math.PI*u);   // стоит, встряхивает руки
     return body3({pel:[0, 92.5 + 0.4*a, 0], lean:1, ...both(s => ({d:[0.05,-1,s*0.2], f:[0.35 + 0.12*a*s, -1, s*0.12 + 0.12*b], h:[0.4 + 0.5*a*s, -1, s*0.1 + 0.5*b]})), ...LEGS}); }}
 };
 function cam3(c){
@@ -1581,8 +1587,8 @@ function warm3SVG(id, u, part){                           // один кадр: 
     tr += `<path d="M${pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L')}" fill="none" stroke="${AC}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round" opacity=".8"/>${head(9)}${head(27)}`; };
   if (D.trace) track(D.trace); if (D.trace2) track(D.trace2);
   if (D.traceTip) for (const k of ['armR', 'armL']) track(b => V3.add(b[k].end, b[k].h, 13));
-  if (D.arrow && !(id === 'dip_sup' && part === 1)) {                                          // куда двигается тело
-    const up = Math.sin(2*Math.PI*u) >= 0, c = id === 'scap_push' ? P(V3.add(f.ch, [0,24,0])) : null, x = c ? c[0] : 232, y = c ? c[1] - 8 : 120, s = up ? -1 : 1;
+  if (D.arrow && !(id === 'dip_sup' && (part === 1 || u >= 0.92))) {                                          // куда двигается тело
+    const up = id === 'dip_sup' || Math.sin(2*Math.PI*u) >= 0, c = id === 'scap_push' ? P(V3.add(f.ch, [0,24,0])) : null, x = c ? c[0] : 232, y = c ? c[1] - 8 : 120, s = up ? -1 : 1;
     tr += `<path d="M${n1(x)} ${n1(y - s*12)}V${n1(y + s*12)}m-7 ${-s*8}l7 ${s*8}l7 ${-s*8}" fill="none" stroke="${AC}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`; }
   return floor + out.map(x => x[1]).join('') + tr;
 }
