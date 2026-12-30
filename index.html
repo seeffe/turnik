@@ -90,9 +90,9 @@ ol.cues li{margin:5px 0}
 .wu.cur{border-color:var(--ac)}
 .wlist{margin:0 0 8px}
 .wlist summary .ic{width:20px;height:20px;margin-right:8px}
-.wfin{text-align:center;padding:28px 16px}
-.wfin-ic{width:72px;height:72px;border-radius:50%;background:var(--ac);color:#0f1a08;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
-.wfin-ic .ic{width:40px;height:40px;stroke-width:3}
+.wparts{display:flex;gap:6px;margin:0 0 10px}
+.wparts span{flex:1;text-align:center;padding:6px 8px;border-radius:10px;background:var(--s2);color:var(--mu);font-size:14px;font-weight:600}
+.wparts span.on{background:var(--ac);color:#0f1a08}
 .adjrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2f4d27}
 .adjrow span{flex:1;min-width:0}
 .adjrow .chip{min-height:40px;padding:6px 12px}
@@ -404,69 +404,32 @@ const CONFIG = {
     jointMult: [[20,0.8],[10,1],[0,1.3],[-99,1.6]],   // [от t°, множитель суставной части]
     tagNames: {pull:'тяга', dip:'брусья', push:'отжимания', legs:'ноги', core:'пресс'},
     items: [
-      {id:'neck',      name:'Наклоны головы',          note:'вперёд-назад и к плечам, по 5', sec:25, joint:true,
+      {id:'neck',      name:'Наклоны головы',          note:'5 вперёд-назад, 5 к плечам', sec:25, joint:true, reps1:5, parts:[{n:'Вперёд-назад'}, {n:'К плечам', say:'Теперь к плечам'}],
         cues:['Медленно наклони голову вперёд, потом назад','Затем к правому и к левому плечу','Без рывков, круги головой не делай']},
-      {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true,
+      {id:'shoulders', name:'Круги руками',            note:'10 вперёд + 10 назад', sec:40, joint:true, reps1:10, parts:[{n:'Вперёд', first:'Сначала вперёд'}, {n:'Назад', say:'Теперь назад'}],
         cues:['Руки прямые, круги большие','10 вперёд, затем 10 назад','Плечи не поднимай к ушам']},
-      {id:'wrists',    name:'Круги кистями и локтями', note:'по 10 в каждую сторону', sec:25, joint:true, need:['push','dip'],
-        cues:['Руки перед собой, пальцы в замок','Круги кистями — 10 в одну сторону, 10 в другую','Потом круги в локтях — так же']},
-      {id:'palms',     name:'Перекаты на ладонях',     note:'10 раз вперёд-назад', sec:20, joint:true, need:['push','dip'], floor:true,
-        cues:['Встань на четвереньки, ладони под плечами','Мягко переноси вес вперёд на ладони и обратно','Запястья должны тянуться, а не болеть']},
-      {id:'hip_circles', name:'Круги тазом',           note:'8 в каждую сторону', sec:25, joint:true, need:['legs','core'],
-        cues:['Ноги на ширине плеч, руки на поясе','Большие круги тазом, 8 в одну сторону','Потом 8 в другую']},
-      {id:'leg_swings', name:'Махи ногами',            note:'8 на каждую ногу', sec:30, joint:true, need:['legs','core'],
-        cues:['Держись рукой за опору','8 свободных махов вперёд-назад одной ногой','Потом другой ногой, без рывка в конце']},
-      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:35, joint:true, need:['legs'],
+      {id:'wrists',    name:'Круги кистями',           note:'по 8 в каждую сторону', sec:20, joint:true, need:['push','dip'], reps1:8, parts:[{n:'В одну сторону'}, {n:'В другую', say:'В другую сторону'}],
+        cues:['Локти у боков, предплечья вперёд и неподвижны','Кулаки расслаблены, рисуй ими круги','Крутится только кисть']},
+      {id:'elbows',    name:'Круги предплечьями',      note:'локти на месте, по 8 в каждую сторону', sec:20, joint:true, need:['push','dip'], reps1:8, parts:[{n:'Внутрь'}, {n:'Наружу', say:'Теперь наружу'}],
+        cues:['Подними локти в стороны до высоты плеч','Локти не двигаются, предплечья рисуют круги перед тобой','Внизу кисти смотрят в пол, вверху — в небо']},
+      {id:'palms',     name:'Перекаты на ладонях',     note:'10 раз вперёд-назад', sec:20, joint:true, need:['push','dip'], floor:true, reps1:10, prep:9,
+        cues:['Встань на четвереньки, ладони под плечами, руки прямые','Мягко подай плечи вперёд за ладони и вернись','Запястья должны тянуться, а не болеть']},
+      {id:'hip_circles', name:'Круги тазом',           note:'8 в каждую сторону', sec:30, joint:true, need:['legs','core'], reps1:8, parts:[{n:'В одну сторону'}, {n:'В другую', say:'В другую сторону'}],
+        cues:['Ноги чуть шире плеч, руки на поясе','Таз рисует большой круг: вперёд, вбок, назад, вбок','Плечи и стопы почти на месте']},
+      {id:'leg_swings', name:'Махи ногами',            note:'8 на каждую ногу', sec:30, joint:true, need:['legs','core'], reps1:8, prep:9, parts:[{n:'Правая нога', first:'Сначала правая нога'}, {n:'Левая нога', say:'Теперь левая нога'}],
+        cues:['Держись за опору рукой с другой стороны','8 свободных махов вперёд-назад, корпус прямой','Нога как маятник, без рывка в конце']},
+      {id:'squat',     name:'Неглубокие приседания',   note:'10 раз, спокойно', sec:30, joint:true, need:['legs'], reps1:10,
         cues:['Присед до половины, 10 раз','Пятки на земле, колени по линии носков','Темп спокойный']},
-      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, руки прямые', sec:35, need:['push','dip'],
-        cues:['Упор лёжа, руки прямые','Сведи лопатки — грудь опустится на пару сантиметров','Разведи лопатки — спина круглая']},
-      {id:'dip_sup',   name:'Упор на брусьях',         note:'2 × 10 с, плечи вниз от ушей', sec:30, outdoor:true, need:['dip'],
+      {id:'scap_push', name:'Отжимания лопатками',     note:'10 раз, локти не сгибай', sec:35, need:['push','dip'], reps1:10, prep:9,
+        cues:['Упор лёжа, руки всё время прямые','Сведи лопатки — грудь опустится на пару сантиметров','Разведи лопатки — оттолкни пол, верх спины поднимется']},
+      {id:'dip_sup',   name:'Упор на брусьях',         note:'2 × 10 с, плечи вниз от ушей', sec:30, outdoor:true, need:['dip'], prep:12, parts:[{n:'Упор'}, {n:'Отдых', say:'Отдохни'}, {n:'Упор', say:'Ещё раз упор'}],
         cues:['Выйди в упор, руки прямые','Тяни плечи вниз, шея длинная','2 раза по 10 с, между ними короткий отдых']},
-      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, outdoor:true, need:['pull'],
+      {id:'hang',      name:'Вис на перекладине',      note:'расслабленно, плечи активны', sec:20, outdoor:true, need:['pull'], prep:12,
         cues:['Хват чуть шире плеч','Ноги расслаблены, плечи чуть тянешь вниз','Спрыгни, если немеют пальцы']},
-      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:35, outdoor:true, need:['pull'],
-        cues:['Вис на прямых руках','Опусти плечи вниз — тело чуть поднимется','Локти не сгибай']}
+      {id:'scap_pull', name:'Лопаточные подтягивания', note:'8 раз, руки прямые', sec:30, outdoor:true, need:['pull'], reps1:8, prep:12,
+        cues:['Вис на прямых руках','Опусти плечи от ушей — тело поднимется на пару сантиметров','Локти не сгибай, работают только лопатки']}
     ],
-    /* Демонстрации для пошаговой разминки (тот же скелет, что у упражнений). */
-    demos: {
-      pulse: {name:'Бег на месте', equip:[], seq:[{to:1,dur:0.35,hold:0.05},{to:0,dur:0.35,hold:0.05}], poses:[
-        {hip:[130,94], torso:88, armN:{ang:[-120,70]}, armF:{ang:[-55,75]}, legN:{ang:[-90,3]}, legF:{ang:[-15,100]}},
-        {hip:[130,94], torso:88, armN:{ang:[-55,75]}, armF:{ang:[-120,70]}, legN:{ang:[-15,100]}, legF:{ang:[-90,3]}} ]},
-      neck: {name:'Наклоны головы', equip:[], seq:[{to:1,dur:1.2,hold:0.3},{to:0,dur:1.2,hold:0.3}], poses:[
-        {hip:[130,93], torso:90, head:-55, arms:{ang:[-92,8]}, legs:{ang:[-90,2]}},
-        {hip:[130,93], torso:90, head:40,  arms:{ang:[-92,8]}, legs:{ang:[-90,2]}} ]},
-      shoulders: {name:'Круги руками', equip:[], seq:[{to:1,dur:1.4}], poses:[
-        {hip:[130,93], torso:90, arms:{ang:[-90,0]},  legs:{ang:[-90,2]}},
-        {hip:[130,93], torso:90, arms:{ang:[270,0]},  legs:{ang:[-90,2]}} ]},
-      palms: {name:'Перекаты на ладонях', equip:[], seq:[{to:1,dur:1.2,hold:0.3},{to:0,dur:1.2,hold:0.3}], poses:[
-        {hip:[88,46],  torso:8,  head:-10, arms:{ik:[146,4]}, legs:{ang:[-92,90], foot:180}},
-        {hip:[100,46], torso:-2, head:-10, arms:{ik:[146,4]}, legs:{ang:[-78,102], foot:180}} ]},
-      wrists: {name:'Круги кистями и локтями', equip:[], seq:[{to:1,dur:0.6},{to:0,dur:0.6}], poses:[
-        {hip:[130,93], torso:90, arms:{ang:[-35,55]}, legs:{ang:[-90,2]}},
-        {hip:[130,93], torso:90, arms:{ang:[-15,95]}, legs:{ang:[-90,2]}} ]},
-      hip_circles: {name:'Круги тазом', equip:[], seq:[{to:1,dur:0.9},{to:0,dur:0.9}], poses:[
-        {hip:[119,92], torso:101, arms:{ang:[-112,105]}, legs:{ik:[130,8], foot:0}},
-        {hip:[141,91], torso:79, arms:{ang:[-112,105]}, legs:{ik:[130,8], foot:0}} ]},
-      stand: {name:'Отдых', equip:[], hold:true, poses:[
-        {hip:[130,93], torso:90, arms:{ang:[-92,8]}, legs:{ang:[-90,2]}} ]},
-      leg_swings: {name:'Махи ногой', equip:[], seq:[{to:1,dur:0.7,hold:0.05},{to:0,dur:0.7,hold:0.05}], poses:[
-        {hip:[125,94], torso:92, armN:{ang:[-80,10]}, armF:{ang:[-60,30]}, legF:{ang:[-90,2]}, legN:{ang:[-140,15]}},
-        {hip:[125,94], torso:92, armN:{ang:[-80,10]}, armF:{ang:[-60,30]}, legF:{ang:[-90,2]}, legN:{ang:[-30,10]}} ]},
-      squat: {name:'Неглубокие приседания', equip:[], seq:[{to:1,dur:1,hold:0.2},{to:0,dur:1,hold:0.2}], poses:[
-        {hip:[130,93], torso:90, arms:{ang:[-80,10]}, legs:{ik:[132,8], foot:0}},
-        {hip:[115,70], torso:72, arms:{ang:[-5,5]},   legs:{ik:[132,8], foot:0}} ]},
-      scap_push: {name:'Отжимания лопатками', equip:[], seq:[{to:1,dur:0.8,hold:0.3},{to:0,dur:0.8,hold:0.3}], poses:[
-        {sh:[174.6,60], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,14], foot:-65}},
-        {sh:[174.6,55], straight:true, arms:{ik:[175,4]}, legs:{ik:[46.4,14], foot:-65}} ]},
-      dip_sup: {name:'Упор на брусьях', equip:[{t:'pbar',y:125,x1:70,x2:200}], seq:[{to:1,dur:0.8,hold:1},{to:0,dur:0.8,hold:0.6}], poses:[
-        {sh:[139,176], torso:86, arms:{ik:[140,125]}, legs:{ang:[-100,70]}},
-        {sh:[139,180], torso:86, arms:{ik:[140,125]}, legs:{ang:[-100,70]}} ]},
-      hang: {name:'Вис', equip:[{t:'bar',x:130,y:230}], hold:true, poses:[
-        {sh:[129,175], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}} ]},
-      scap_pull: {name:'Лопаточные подтягивания', equip:[{t:'bar',x:130,y:230}], seq:[{to:1,dur:0.8,hold:0.4},{to:0,dur:1,hold:0.3}], poses:[
-        {sh:[129,173], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}},
-        {sh:[129,180], torso:91, arms:{ik:[130,230]}, legs:{ang:[-95,25]}} ]}
-    }
+    demos: {}                                   // движения разминки рисует WARM3 (ниже, «РАЗМИНКА: объёмная фигура»)
   },
   cooldown: [
     'Вис на перекладине 20–30 с — разгрузить позвоночник',
@@ -756,7 +719,7 @@ const DB = {
 
 function freshState(){
   return { schemaVersion: CONFIG.schemaVersion, createdAt: Date.now(), savedAt: 0,
-    settings: { sound:true, vibration:true, rest:{...CONFIG.rest}, hasBand:false, corridor:[...CONFIG.bodyCorridor],
+    settings: { sound:true, voice:true, vibration:true, rest:{...CONFIG.rest}, hasBand:false, corridor:[...CONFIG.bodyCorridor],
       animCollapsed:false, animSpeed:1, lastExport:null, exportSnoozeUntil:0, variantOverrides:{},
       pc:{place:'street', temp:10, ran:true}, profile:{age:20, height:183}, wristWatch:true },
     maxes: {maxPullup:0, maxDip:0, maxPushup:0, maxRow:0, maxBulgarian:0, maxKneeRaise:0},
@@ -1073,10 +1036,11 @@ function buildWarmup(pc, ses){
     if (it.outdoor && (!street || ses.type === 'home')) return;
     if (it.floor && street && pc.wet) return;           // мокро: ничего на коленях и лёжа
     if (it.need && !it.need.some(x => tags.has(x))) return;
-    const x = {id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:true, demo:'w:' + it.id, cues:it.cues || []};
+    const x = {id:it.id, name:it.name, note:it.note + (it.joint && m >= 1.5 ? ' · 2 круга' : ''), sec:Math.round(it.sec * (it.joint ? m : 1) / 5) * 5, timed:true, demo:'w:' + it.id, cues:it.cues || [],
+      ...(it.parts ? {parts:it.parts} : {}), ...(it.prep ? {prep:it.prep} : {}), ...(it.reps1 ? {reps1:it.reps1 * (it.joint && m >= 1.5 ? 2 : 1)} : {})};
     if (wl > 0) {                                        // запястье: без растяжки кисти, проверка висом
-      if (it.id === 'palms') Object.assign(x, {name:'Перекаты на кулаках', note:'10 раз, кисть прямая', cues:['Встань на четвереньки на кулаках, кисть прямая','Мягко переноси вес вперёд и обратно','Запястье не сгибай и не растягивай']});
-      if (it.id === 'wrists') x.cues = [...x.cues, 'Запястье — только без боли и без растяжки кисти вниз'];
+      if (it.id === 'palms') Object.assign(x, {demo:'w:palms_fist', name:'Перекаты на кулаках', note:'10 раз, кисть прямая', cues:['Встань на четвереньки на кулаках, кисть прямая','Мягко переноси вес вперёд и обратно','Запястье не сгибай и не растягивай']});
+      if (it.id === 'wrists') x.cues = [...x.cues, 'Болит запястье — круги маленькие, без растяжки кисти вниз'];
       if (it.id === 'hang') Object.assign(x, {name:'Проверка запястья: вис 10 с', note:'кисть прямая, оцени боль', sec:10, wcheck:true,
         cues:['Повисни 10 с, кисть прямая — костяшки на одной линии с предплечьем','Боль до 3 из 10 — тренируйся по плану','Больше 3 — нажми «Больно больше 3»: тяги и вис уберутся']});
     }
@@ -1088,9 +1052,10 @@ function buildWarmup(pc, ses){
   const tryCues = n => [`Сделай ${n} медленно и чисто — как в рабочем подходе, только меньше`,
     'Должно быть легко: останавливайся задолго до усталости', 'Зачем: разогреть мышцы и проверить хват перед рабочими подходами', 'Сделал — нажми «Сделал»'];
   const tryItem = (id, ex, n) => ex.unit === 'sec'
-    ? {id, name:`Пробное удержание: ${exName(ex.variant)}`, note:`${n} с — легко`, sec:n, timed:true, demo:ex.variant, cues:[`Подержи ${n} с, это половина рабочего`, 'Должно быть легко', 'Таймер сам отсчитает']}
-    : {id, name:`Пробный подход: ${exName(ex.variant)}`, note:`${n} ${n === 1 ? 'повтор' : n < 5 ? 'повтора' : 'повторов'} — легко`, reps:n, sec:20, demo:ex.variant, cues:tryCues(`${n} ${n === 1 ? 'повтор' : n < 5 ? 'повтора' : 'повторов'}`)};
-  const restItem = (id, sec, name) => ({id, name, note:`${fmtS(sec)} — восстановись`, sec, timed:true, demo:'w:stand', cues:['Походи, потряси руками', 'Дыши спокойно', 'Таймер сам скажет, когда дальше']});
+    ? {id, name:`Пробное удержание: ${exName(ex.variant)}`, note:`${n} с — легко`, sec:n, timed:true, prep:barPrep(ex), demo:ex.variant, cues:[`Подержи ${n} с, это половина рабочего`, 'Должно быть легко', 'Таймер сам отсчитает']}
+    : {id, name:`Пробный подход: ${exName(ex.variant)}`, note:`${n} ${n === 1 ? 'повтор' : n < 5 ? 'повтора' : 'повторов'} — легко`, reps:n, sec:20, prep:barPrep(ex), demo:ex.variant, cues:tryCues(`${n} ${n === 1 ? 'повтор' : n < 5 ? 'повтора' : 'повторов'}`)};
+  const barPrep = ex => EXD(ex.variant).equip.length ? 12 : 9;
+  const restItem = (id, sec, name) => ({id, name, note:`${fmtS(sec)} — восстановись`, sec, timed:true, prep:0, rest:true, demo:'w:stand', cues:['Походи, потряси руками', 'Дыши спокойно', 'Таймер сам скажет, когда дальше']});
   if (f && ses.type === 'test') {
     items.push(tryItem('ramp', f, 2), restItem('rest1', 60, 'Отдых'), {...tryItem('ramp_b', f, 2), name:`Пробный подход ещё раз: ${exName(f.variant)}`}, restItem('rest', 90, 'Отдых перед тестом'));
   } else if (f) {
@@ -1449,6 +1414,202 @@ function validatePoses(){
 }
 window.validatePoses = validatePoses;
 
+/* =====================================================================
+   РАЗМИНКА: объёмная фигура
+   Силовые рисуются сбоку, а круги (таз, кисти, локти) сбоку не видны. Поэтому у разминки свой скелет в трёх измерениях
+   и камера у каждого движения своя: спереди, сзади, сбоку, крупным планом.
+   Оси: x — вперёд, y — вверх, z — вправо от человека; земля y = 0. yaw камеры: 0 — правый бок, 90 — спереди, −90 — сзади.
+   Движение: pose(u, часть) → тело; u от 0 до 1 — один повтор. Проверка: validateWarm() → [].
+   ===================================================================== */
+const V3 = {
+  add:(a, b, k = 1) => [a[0]+b[0]*k, a[1]+b[1]*k, a[2]+b[2]*k], sub:(a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+  dot:(a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2], len:a => Math.hypot(...a), norm:a => { const l = Math.hypot(...a) || 1; return a.map(x => x/l); },
+  cross:(a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+};
+const W3 = {ua:30, fa:27, th:44, sh:42, torso:52, shw:17, hipw:9};
+function ik3(root, T, a, b, pole){                       // колено/локоть: сгиб в сторону pole
+  const v = V3.sub(T, root), d0 = V3.len(v), d = clamp(d0, Math.abs(a-b) + 0.5, a + b - 0.02), l = V3.norm(v);
+  const x = (a*a + d*d - b*b) / (2*d), h = Math.sqrt(Math.max(0, a*a - x*x));
+  const p = V3.norm(V3.add(pole, l, -V3.dot(pole, l))), j = V3.add(V3.add(root, l, x), p, h), end = V3.add(root, l, d);
+  return {root, j, end, miss:Math.abs(d0 - d)};
+}
+function limb3(root, s, a, b, pole){
+  if (s.t) return ik3(root, s.t, a, b, s.pole || pole);
+  const j = V3.add(root, V3.norm(s.d), a); return {root, j, end:V3.add(j, V3.norm(s.f || s.d), b), miss:0};
+}
+/* o: pel — таз, ch — верх груди (или lean — наклон корпуса вперёд), head:[вперёд°, вбок°], shr — плечи к ушам (+) / вниз (−),
+   prot — плечи вперёд, armR/armL и legR/legL: {t: точка опоры} или {d: плечо, f: предплечье}; h — куда смотрит кисть, ft — стопа */
+function body3(o){
+  const S1 = Math.sin, C1 = Math.cos, up0 = o.ch ? V3.norm(V3.sub(o.ch, o.pel)) : [S1((o.lean||0)*RAD), C1((o.lean||0)*RAD), 0];
+  const ch = V3.add(o.pel, up0, W3.torso), z = [0,0,1], lat = V3.norm(V3.add(z, up0, -V3.dot(z, up0))), fwd = V3.cross(up0, lat);
+  const [hf, hs] = (o.head || [0, 0]).map(x => x * RAD);
+  const hd = V3.norm(V3.add(V3.add(V3.add([0,0,0], up0, C1(hf)*C1(hs)), fwd, S1(hf)), lat, S1(hs)));
+  const f = {pel:o.pel, ch, up:up0, lat, fwd, neck:V3.add(ch, hd, 9), head:V3.add(ch, hd, 21), hup:hd, hfwd:V3.norm(V3.add(fwd, hd, -V3.dot(fwd, hd))), fist:o.fist !== false};
+  for (const [k, s] of [['R', 1], ['L', -1]]) {
+    const sh = V3.add(V3.add(V3.add(ch, lat, s*W3.shw), up0, (o.shr || 0) - 4), fwd, o.prot || 0), a = limb3(sh, o['arm'+k], W3.ua, W3.fa, [-1, -0.3, s*0.5]);
+    a.h = V3.norm(o['arm'+k].h || V3.sub(a.end, a.j)); f['arm'+k] = a;
+    const hp = V3.add(o.pel, z, s*W3.hipw), l = limb3(hp, o['leg'+k], W3.th, W3.sh, [1, 0, s*0.12]);
+    l.ft = V3.norm(o['leg'+k].ft || [1, 0, s*0.18]); f['leg'+k] = l;
+  }
+  return f;
+}
+const cyc = u => (1 - Math.cos(2 * Math.PI * u)) / 2;     // 0 → 1 → 0 плавно
+const cycH = u => { const x = cyc(u); return x*x*(3 - 2*x); };   // то же с паузой в крайних точках
+const LEGS = {legR:{t:[0,8,11]}, legL:{t:[0,8,-11]}}, ARMS = {armR:{d:[0.02,-1,0.14], f:[0.18,-1,0.06]}, armL:{d:[0.02,-1,-0.14], f:[0.18,-1,-0.06]}};
+const both = fn => ({armR:fn(1), armL:fn(-1)});
+const BAR_Y = 232, HANG_SH = BAR_Y - W3.ua - W3.fa;       // вис: руки прямые, плечо ровно на длину руки ниже перекладины
+function hangPose(up, sway = 0){                          // up: 0 — плечи у ушей, 1 — плечи опущены, тело выше
+  const shr = 9 - 13*up, z = 21, dy = Math.sqrt((W3.ua+W3.fa)**2 - (z - W3.shw)**2) - 0.1, ch = [sway, BAR_Y - 3 - dy - shr + 4, 0];
+  return body3({pel:[sway*2, ch[1] - W3.torso, 0], ch, shr, head:[-4*up, 0], ...both(s => ({t:[0, BAR_Y - 3, s*z], h:[0,1,0]})),
+    legR:{d:[0.10,-1,0.05], f:[-0.45,-1,0.02], ft:[0.5,-0.8,0]}, legL:{d:[0.10,-1,-0.05], f:[-0.45,-1,-0.02], ft:[0.5,-0.8,0]}});
+}
+const WARM3 = {
+  pulse:{name:'Бег на месте', T:0.75, cam:{yaw:28, pitch:4}, pose:u => {
+    const a = Math.sin(2*Math.PI*u), leg = k => { const up = Math.max(0, k), t = up*78*RAD;   // k > 0 — колено поднято
+      return up > 0.02 ? {d:[Math.sin(t), -Math.cos(t), 0], f:[-0.55*up, -1, 0], ft:[1, -0.35*up, 0]} : null; };
+    const y = 92 + 3*Math.abs(a), arm = (k, s) => ({d:[k*0.75 - 0.1, -1, s*0.22], f:[0.9 + k*0.35, 0.25 + k*0.6, -s*0.2]});   // рука работает с противоположной ногой
+    return body3({pel:[0, y, 0], lean:4, legR:leg(a) || {t:[0, 8 + 2*Math.abs(a), 8]}, legL:leg(-a) || {t:[0, 8 + 2*Math.abs(a), -8]}, armR:arm(-a, 1), armL:arm(a, -1)}); }},
+  neck:{name:'Наклоны головы', hl:['neck'], cam:[{yaw:15, pitch:0, at:[4,138,0], zoom:2.1}, {yaw:90, pitch:0, at:[0,138,0], zoom:2.1}], pose:(u, p) => {
+    const s = Math.sin(2*Math.PI*u), k = Math.sign(s) * Math.pow(Math.abs(s), 0.7);
+    return body3({pel:[0,92,0], lean:0, head:p ? [0, 36*k] : [k > 0 ? 48*k : 34*k, 0], ...ARMS, ...LEGS}); }},
+  shoulders:{name:'Круги руками', hl:['sh'], trace:f => f.armR.end, cam:{yaw:35, pitch:6}, pose:(u, p) => {
+    const a = (p ? 1 : -1) * 2*Math.PI*u + Math.PI/2, c = Math.cos(a);                        // вперёд: сверху — вперёд — вниз
+    return body3({pel:[0,92,0], lean:0, ...both(s => ({d:[c, Math.sin(a), s*(0.28 + (c < 0 ? 0.3*-c : 0))]})), ...LEGS}); }},
+  wrists:{name:'Круги кистями', hl:['wr'], traceTip:true, cam:{yaw:60, pitch:14, at:[34,112,0], zoom:2.5}, pose:(u, p) => {
+    const a = (p ? -1 : 1) * 2*Math.PI*u, k = 0.85;                                            // предплечья стоят, крутится только кисть
+    return body3({pel:[0,92,0], lean:0, ...both(s => ({d:[0.35,-1,s*0.25], f:[1,0.22,0], h:[1, 0.22 + k*Math.sin(a), s*k*Math.cos(a)]})), ...LEGS}); }},
+  elbows:{name:'Круги предплечьями', hl:['el'], trace:f => f.armR.end, trace2:f => f.armL.end, cam:{yaw:90, pitch:4, at:[0,122,0], zoom:1.4}, pose:(u, p) => {
+    const a = (p ? 1 : -1) * 2*Math.PI*u - Math.PI/2, out = Math.cos(a), y = Math.sin(a);      // плечи стоят в стороны, кисть обходит локоть
+    return body3({pel:[0,92,0], lean:0, ...both(s => ({d:[0.12,-0.05,s], f:[out < 0 ? 0.2 - 0.75*out : 0.2, y, s*out*(out < 0 ? 0.8 : 1)]})), ...LEGS}); }},
+  palms:{name:'Перекаты на ладонях', hl:['wr'], cam:{yaw:14, pitch:6, at:[-14,44,0], zoom:1.35}, pose:(u, p, fist) => {
+    const x = -4 + 17*cycH(u), z = 15, L = W3.ua + W3.fa - 0.1, hy = fist ? 13 : 5, sh = [x, hy + Math.sqrt(L*L - x*x - (z-W3.shw)**2), 0];
+    const kx = -50, hp = 6 + W3.th, ch = sh;                                 // колени на месте, руки прямые
+    let px = ch[0] - 50, py = 48;                                                          // таз — на пересечении бедра и корпуса
+    for (let i = 0; i < 30; i++) { const d = V3.norm(V3.sub([px,py,0], ch)); [px, py] = V3.add(ch, d, W3.torso); const e = V3.norm([px-kx, py-6, 0]); px = kx + e[0]*W3.th; py = 6 + e[1]*W3.th; }
+    const pel = V3.add(ch, V3.norm(V3.sub([px,py,0], ch)), W3.torso);
+    return body3({pel, ch, prot:0, shr:4, head:[-18, 0], fist:!!fist, ...both(s => ({t:[0, hy, s*z], h:fist ? [0,-1,0] : [1,0,0], pole:[-1,0,0]})),
+      legR:{d:[kx-pel[0], 6-pel[1], 0], f:[-1,0,0], ft:[-1,-0.05,0]}, legL:{d:[kx-pel[0], 6-pel[1], 0], f:[-1,0,0], ft:[-1,-0.05,0]}}); }},
+  hip_circles:{name:'Круги тазом', hl:['pel'], trace:f => [f.pel[0]*2.3, 90, f.pel[2]*2.3], cam:{yaw:62, pitch:22, at:[0,92,0], zoom:1.25}, pose:(u, p) => {
+    const a = (p ? -1 : 1) * 2*Math.PI*u, pel = [12*Math.cos(a), 88, 13*Math.sin(a)], ch = [-0.15*pel[0], 141, -0.15*pel[2]];   // стопы и плечи почти на месте
+    return body3({pel, ch, ...both(s => ({t:[pel[0]+3, pel[1]+11, pel[2]+s*14], pole:[-0.35, 0, s], h:[0.6,-0.6,-s*0.5]})), legR:{t:[0,8,18]}, legL:{t:[0,8,-18]}}); }},
+  leg_swings:{name:'Махи ногой', hl:['hipj'], cam:[{yaw:16, pitch:5}, {yaw:164, pitch:5}], pose:(u, p) => {
+    const t = (8 + 42*Math.sin(2*Math.PI*u)) * RAD, k = p ? 'L' : 'R', o = p ? 'R' : 'L', s = p ? -1 : 1, b = t < 0 ? 0.35 : 0.12;   // вперёд до 50°, назад до 34°
+    return {...body3({pel:[0,93,0], lean:-t*6, ['leg'+k]:{d:[Math.sin(t), -Math.cos(t), s*0.05], f:[Math.sin(t-b), -Math.cos(t-b), s*0.05], ft:[Math.cos(t-b), Math.sin(t-b), 0]}, ['leg'+o]:{t:[0,8,-s*8]},
+      ['arm'+o]:{t:[20,112,-s*30], h:[0,1,0], pole:[0,-1,-s*0.4]}, ['arm'+k]:{d:[-0.1,-1,s*0.35], f:[0.25,-1,s*0.1]}}), post:[20, -s*30], swing:k}; }},
+  squat:{name:'Неглубокие приседания', hl:['kn'], cam:{yaw:34, pitch:5}, pose:u => { const k = cycH(u);
+    return body3({pel:[-17*k, 93 - 26*k, 0], lean:26*k, head:[-14*k, 0], legR:{t:[2,8,12]}, legL:{t:[2,8,-12]},
+      ...both(s => ({d:[0.05 + 1.2*k, -1 + 0.95*k, s*0.12], f:[0.2 + k, -1 + k, s*0.04]}))}); }},
+  scap_push:{name:'Отжимания лопатками', hl:['scap'], arrow:true, cam:{yaw:14, pitch:5, at:[-46,48,0], zoom:1.25}, pose:u => {
+    const k = cycH(u), z = 17, shY = 5 + W3.ua + W3.fa - 0.1, prot = -6 + 13*k, ank = [-138, 14, 0];   // руки прямые: грудь ходит вверх-вниз между плечами
+    let ch = [2, shY + prot, 0]; const ln = V3.norm(V3.sub(ch, ank)), pel = V3.add(ch, ln, -W3.torso), fw = V3.cross(ln, [0,0,1]);
+    const hp = V3.sub(ank, pel), leg = s => ({t:[ank[0] + (V3.len(hp) - W3.th - W3.sh > 0 ? V3.len(hp) - W3.th - W3.sh + 0.3 : 0), ank[1] + 0.5, s*9], ft:[0.35,-1,0], pole:[0,-1,0]});
+    return body3({pel, ch, prot, head:[-22, 0], fist:false, ...both(s => { const sh = V3.add(V3.add(V3.add(ch, [0,0,1], s*W3.shw), ln, -4), fw, prot); return {t:[sh[0], sh[1] - W3.ua - W3.fa + 0.1, sh[2]], h:[1,0,0]}; }), legR:leg(1), legL:leg(-1)}); }},
+  dip_sup:{name:'Упор на брусьях', hl:['sh'], arrow:true, bars:122, cam:{yaw:58, pitch:6, at:[0,122,0], zoom:1.05}, pose:(u, p) => {
+    if (p === 1) return WARM3.stand.pose(u);
+    const k = cycH(Math.min(1, u)), shr = 6 - 10*k, z = 21, dy = Math.sqrt((W3.ua+W3.fa)**2 - (z - W3.shw)**2) - 0.1, ch = [3, 126 + dy + 4 - shr, 0];
+    return body3({pel:[0, ch[1] - 51.9, 0], ch, shr, ...both(s => ({t:[3, 126, s*z], h:[0.4,-1,0], pole:[-1,0,0]})),
+      legR:{d:[0.06,-1,0.03], f:[-0.75,-0.6,0], ft:[0,-1,0]}, legL:{d:[0.06,-1,-0.03], f:[-0.75,-0.6,0], ft:[0,-1,0]}}); }},
+  palms_fist:{name:'Перекаты на кулаках', hl:['wr'], cam:{yaw:14, pitch:6, at:[-14,44,0], zoom:1.35}, pose:u => WARM3.palms.pose(u, 0, true)},
+  hang:{name:'Вис', hl:['sh'], bar:BAR_Y, T:4, cam:{yaw:62, pitch:-3, at:[0,122,0]}, pose:u => hangPose(0.55, 1.5*Math.sin(2*Math.PI*u))},
+  scap_pull:{name:'Лопаточные подтягивания', hl:['scap'], arrow:true, bar:BAR_Y, cam:{yaw:-72, pitch:0, at:[0,178,0], zoom:1.7}, pose:u => hangPose(cycH(u))},
+  stand:{name:'Отдых', T:1.1, cam:{yaw:50, pitch:4}, pose:u => { const a = Math.sin(2*Math.PI*u), b = Math.cos(2*Math.PI*u);   // стоит, встряхивает руки
+    return body3({pel:[0, 92.5 + 0.4*a, 0], lean:1, ...both(s => ({d:[0.05,-1,s*0.2], f:[0.35 + 0.12*a*s, -1, s*0.12 + 0.12*b], h:[0.4 + 0.5*a*s, -1, s*0.1 + 0.5*b]})), ...LEGS}); }}
+};
+function cam3(c){
+  const y = (c.yaw || 0)*RAD, p = (c.pitch || 0)*RAD, cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p), at = c.at || [0,118,0], z = c.zoom || 1;
+  const raw = q => { const x = q[0]*cy - q[2]*sy, d = q[0]*sy + q[2]*cy; return [x, q[1]*cp - d*sp, d*cp + q[1]*sp]; }, o = raw(at);
+  const f = q => { const r = raw(q); return [130 + (r[0]-o[0])*z, 130 - (r[1]-o[1])*z, r[2]-o[2]]; };
+  f.z = z; return f;
+}
+const n1 = v => v.toFixed(1);
+function capsule(a, ra, b, rb){                          // сужающаяся «капсула» между двумя кругами
+  const dx = b[0]-a[0], dy = b[1]-a[1], d = Math.hypot(dx, dy);
+  if (d <= Math.abs(ra-rb) + 0.1) { const [c, r] = ra > rb ? [a, ra] : [b, rb]; return `M${n1(c[0]-r)} ${n1(c[1])}a${n1(r)} ${n1(r)} 0 1 0 ${n1(2*r)} 0a${n1(r)} ${n1(r)} 0 1 0 ${n1(-2*r)} 0z`; }
+  const t = Math.atan2(dy, dx), g = Math.acos((ra-rb)/d), pt = (c, r, x) => `${n1(c[0]+r*Math.cos(x))} ${n1(c[1]+r*Math.sin(x))}`;
+  return `M${pt(a, ra, t+g)}A${n1(ra)} ${n1(ra)} 0 ${g < Math.PI/2 ? 1 : 0} 1 ${pt(a, ra, t-g)}L${pt(b, rb, t-g)}A${n1(rb)} ${n1(rb)} 0 ${g < Math.PI/2 ? 0 : 1} 1 ${pt(b, rb, t+g)}Z`;
+}
+function warm3SVG(id, u, part){                           // один кадр: содержимое <svg>
+  const D = WARM3[id], cs = D.cam, P = cam3(Array.isArray(cs) ? cs[part] || cs[0] : cs), f = D.pose(u, part), z = P.z, out = [], hl = new Set(D.hl && !(id === 'dip_sup' && part === 1) ? D.hl : []);
+  const AC = '#9bd56d', shade = d => { const k = clamp((d + 24) / 40, 0, 1), m = (a, b) => Math.round(a + (b-a)*k); return `rgb(${m(62,136)},${m(74,155)},${m(60,131)})`; };
+  const el = (d, s) => out.push([d, s]), cap = (a, ra, b, rb, o = {}) => { const A = P(a), B = P(b), d = (A[2]+B[2])/2 + (o.up || 0);
+    el(d, `<path d="${capsule(A, ra*z, B, rb*z)}" fill="${o.fill || shade(d)}" stroke="#171d17" stroke-width="1.4"/>`); };
+  const dot = (p, r, up = 3) => { const q = P(p); el(q[2] + up, `<circle cx="${n1(q[0])}" cy="${n1(q[1])}" r="${n1(r*z)}" fill="${AC}" stroke="#171d17" stroke-width="1.4"/>`); };
+  for (const k of ['R', 'L']) {
+    const a = f['arm'+k], l = f['leg'+k], sd = k === 'R' ? 1 : -1;
+    cap(a.root, 5.6, a.j, 4.2); cap(a.j, 4.2, a.end, 3, {up:0.5});
+    if (f.fist) { const pm = V3.add(a.end, a.h, 5.5), side = V3.norm(V3.cross(a.h, [0,1,0.01]));   // кулак: пясть, костяшки, большой палец
+      cap(V3.add(a.end, a.h, 1.5), 3.3, V3.add(a.end, a.h, 6.5), 4.4, {up:1}); cap(V3.add(pm, side, -sd*3.6), 1.5, V3.add(V3.add(a.end, a.h, 9), side, -sd*2.6), 1.4, {up:1.6}); }
+    else cap(a.end, 3, V3.add(a.end, a.h, 11), 1.8, {up:1});
+    cap(l.root, 8, l.j, 5.6, {up:D.bar && D.cam.yaw < 0 ? -20 : 0}); cap(l.j, 5.4, l.end, 3.6, {up:0.3});
+    const dn = V3.norm(V3.sub(l.end, l.j)), sole = V3.norm(V3.add(dn, l.ft, -V3.dot(dn, l.ft))), hl0 = V3.add(V3.add(l.end, sole, 4.4), l.ft, -3);
+    cap(hl0, 3.6, V3.add(V3.add(l.end, sole, 5.2), l.ft, 13), 2.6, {up:0.2});
+    if (hl.has('wr')) dot(a.end, 3.2, 6); if (hl.has('el')) dot(a.j, 3.6, 4); if (hl.has('sh')) dot(a.root, 5, 4); if (hl.has('kn')) dot(l.j, 4.6, 4);
+    if (hl.has('hipj') && f.swing === k) dot(l.root, 6, 6);
+  }
+  // корпус: грудная клетка, живот, таз — отдельные объёмы, чтобы наклон и сдвиг таза читались
+  const sR = V3.add(V3.add(f.ch, f.lat, 12), f.up, -7), sL = V3.add(V3.add(f.ch, f.lat, -12), f.up, -7), hR = V3.add(f.pel, [0,0,1], 6), hL = V3.add(f.pel, [0,0,1], -6);
+  const q = [sR, sL, hL, hR].map(P), dT = (P(f.ch)[2] + P(f.pel)[2]) / 2;
+  el(dT, `<path d="M${q.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L')}Z" fill="${shade(dT)}" stroke="${shade(dT)}" stroke-width="${n1(17*z)}" stroke-linejoin="round"/>`);
+  el(dT - 0.01, `<path d="M${q.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L')}Z" fill="none" stroke="#171d17" stroke-width="${n1(17*z + 2.8)}" stroke-linejoin="round"/>`);
+  if (hl.has('pel')) { const a = P(hR), b = P(hL); el(dT + 0.02, `<path d="${capsule(a, 8.4*z, b, 8.4*z)}" fill="${AC}"/>`); }
+  if (hl.has('scap')) for (const [k, s] of [['R', 1], ['L', -1]]) {          // лопатка идёт за плечом: видно, что двигается она, а не локоть
+    const r = f['arm'+k].root, c = V3.add(V3.add(V3.add(f.ch, f.lat, s*9), f.fwd, -8.6), f.up, V3.dot(V3.sub(r, f.ch), f.up) - 9), w = V3.dot(V3.sub(r, f.ch), f.fwd);
+    const tri = [V3.add(V3.add(c, f.lat, s*5), f.up, 5), V3.add(V3.add(c, f.lat, -s*(4 - w*0.25)), f.up, 5), V3.add(V3.add(c, f.lat, -s*(1 - w*0.25)), f.up, -11)].map(P);
+    const back = P(V3.add(f.ch, f.fwd, -8))[2] - P(f.ch)[2] > 1 || id === 'scap_push';
+    if (back) el(dT + 0.5, `<path d="M${tri.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L')}Z" fill="${AC}" stroke="${AC}" stroke-width="${n1(2.5*z)}" stroke-linejoin="round"/>`);
+  }
+  cap(f.ch, 5, f.neck, 4.6, {up:-0.5, fill:hl.has('neck') ? AC : null});
+  { const c = P(f.head), top = P(V3.add(f.head, f.hup, 10)), nose = V3.add(f.head, f.hfwd, 9.5), a = Math.atan2(top[1]-c[1], top[0]-c[0]) / RAD;
+    cap(nose, 2.6, V3.add(V3.add(f.head, f.hfwd, 8), f.hup, 3), 1.8, {up:P(nose)[2] > c[2] ? 3 : -8});                         // нос — куда смотрит лицо
+    el(c[2], `<ellipse cx="${n1(c[0])}" cy="${n1(c[1])}" rx="${n1(12*z)}" ry="${n1(9.8*z)}" transform="rotate(${n1(a)} ${n1(c[0])} ${n1(c[1])})" fill="${shade(c[2])}" stroke="#171d17" stroke-width="1.4"/>`); }
+  // снаряды
+  const rod = (a, b, w, c, up = 0) => { const A = P(a), B = P(b); el((A[2]+B[2])/2 + up, `<line x1="${n1(A[0])}" y1="${n1(A[1])}" x2="${n1(B[0])}" y2="${n1(B[1])}" stroke="${c}" stroke-width="${n1(w*z)}" stroke-linecap="round"/>`); };
+  if (D.bar) { rod([0,D.bar,-62], [0,D.bar,62], 4, '#8a9688', 1.2); for (const s of [-62, 62]) rod([0,0,s], [0,D.bar,s], 4, '#2a352a', -60); }
+  if (D.bars) for (const s of [-21, 21]) { const off = part === 1 ? -40 : 0; rod([-55+off,D.bars,s], [55+off,D.bars,s], 4.5, '#8a9688', part === 1 ? -30 : -1); for (const x of [-50, 50]) rod([x+off,0,s], [x+off,D.bars,s], 4.5, '#2a352a', -60); }
+  if (f.post) rod([f.post[0],0,f.post[1]], [f.post[0],170,f.post[1]], 5, '#475447', -3);
+  out.sort((a, b) => a[0] - b[0]);
+  // земля и след движения со стрелкой
+  const g = [[-46,-34],[46,-34],[46,34],[-46,34]].map(([x, zz]) => P([x + (id === 'palms' ? -40 : id === 'scap_push' ? -65 : 0), 0, zz*1.1]));
+  const wide = id === 'palms' || id === 'scap_push', c0 = P([wide ? -60 : 0, 0, 0]), floor = `<ellipse cx="${n1(c0[0])}" cy="${n1(c0[1])}" rx="${n1((wide ? 100 : 62)*z)}" ry="${n1(Math.max(3, Math.abs(g[0][1]-g[2][1])/2 || 3))}" fill="#222b22"/>`;
+  let tr = '';
+  const track = fn => { const pts = []; for (let i = 0; i <= 36; i++) pts.push(P(fn(D.pose(i/36, part))));
+    const head = i => { const a = pts[i], b = pts[i+1], t = Math.atan2(b[1]-a[1], b[0]-a[0]), s = 8, w = x => `${n1(a[0] - s*Math.cos(t+x))} ${n1(a[1] - s*Math.sin(t+x))}`; return `<path d="M${w(0.5)}L${n1(a[0])} ${n1(a[1])}L${w(-0.5)}" fill="none" stroke="${AC}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`; };
+    tr += `<path d="M${pts.map(p => n1(p[0]) + ' ' + n1(p[1])).join('L')}" fill="none" stroke="${AC}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round" opacity=".8"/>${head(9)}${head(27)}`; };
+  if (D.trace) track(D.trace); if (D.trace2) track(D.trace2);
+  if (D.traceTip) for (const k of ['armR', 'armL']) track(b => V3.add(b[k].end, b[k].h, 13));
+  if (D.arrow && !(id === 'dip_sup' && part === 1)) {                                          // куда двигается тело
+    const up = Math.sin(2*Math.PI*u) >= 0, c = id === 'scap_push' ? P(V3.add(f.ch, [0,24,0])) : null, x = c ? c[0] : 232, y = c ? c[1] - 8 : 120, s = up ? -1 : 1;
+    tr += `<path d="M${n1(x)} ${n1(y - s*12)}V${n1(y + s*12)}m-7 ${-s*8}l7 ${s*8}l7 ${-s*8}" fill="none" stroke="${AC}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`; }
+  return floor + out.map(x => x[1]).join('') + tr;
+}
+/* Проигрыватель разминки. state() → {part, u} когда идёт таймер (картинка делает ровно столько повторов, сколько надо), иначе null — показ по кругу. */
+function mountWarm3(host, id, parts, state){
+  const D = WARM3[id]; if (!D || !host) return;
+  host.innerHTML = `<div class="player"><div class="figw"><svg class="fig" viewBox="0 0 260 260" role="img" aria-label="${esc(D.name)}"></svg></div></div>`;
+  const svg = host.querySelector('svg'), n = Math.max(1, (parts || []).length), t0 = performance.now();
+  const draw = () => { const s = state && state(); let u, part;
+    if (s) ({u, part} = s); else { const T = D.T || 2, t = (performance.now() - t0) / 1000 / T; part = Math.floor(t / 2) % n; u = t % 1; }
+    svg.innerHTML = warm3SVG(id, u - Math.floor(u), part); };
+  draw();
+  let last = 0;
+  requestAnimationFrame(function frame(now){ if (!svg.isConnected) return; if (!document.hidden && now - last > 30) { last = now; draw(); } requestAnimationFrame(frame); });   // ~30 кадров/с, бережём батарею
+}
+/* Самопроверка (в консоли validateWarm() → []): опоры на месте, длины костей, прямые руки там, где локти сгибать нельзя, никто не ушёл под землю. */
+function validateWarm(){
+  const errs = [], straight = ['shoulders', 'palms', 'scap_push', 'dip_sup', 'hang', 'scap_pull'];
+  for (const [id, D] of Object.entries(WARM3)) for (const p of Array.isArray(D.cam) || (CONFIG.warmup.items.find(i => i.id === id) || {}).parts ? [0, 1] : [0]) for (let i = 0; i < 40; i++) {
+    const f = D.pose(i/40, p);
+    for (const k of ['armR','armL','legR','legL']) { const l = f[k], a = k.startsWith('arm'), bend = 180 - Math.acos(clamp(V3.dot(V3.norm(V3.sub(l.root, l.j)), V3.norm(V3.sub(l.end, l.j))), -1, 1)) / RAD;
+      if (l.miss > 1.2) errs.push(`${id} ${k}: отрыв от опоры ${l.miss.toFixed(1)}`);
+      if (Math.abs(V3.len(V3.sub(l.j, l.root)) - (a ? W3.ua : W3.th)) > 0.1 || Math.abs(V3.len(V3.sub(l.end, l.j)) - (a ? W3.fa : W3.sh)) > 0.1) errs.push(`${id} ${k}: длина кости`);
+      if (a && straight.includes(id) && !(id === 'dip_sup' && p === 1) && bend > 12) errs.push(`${id} ${k}: локоть согнут на ${bend.toFixed(0)}°`);
+      if (bend > 150) errs.push(`${id} ${k}: сгиб ${bend.toFixed(0)}°`);
+      if (l.end[1] < 0 || l.j[1] < 0) errs.push(`${id} ${k}: ниже земли`); }
+  }
+  return [...new Set(errs)];
+}
+window.validateWarm = validateWarm;
+
 /* Карта мышц */
 function muscleMap(m){
   const p = new Set(m.p || []), s = new Set(m.s || []);
@@ -1507,6 +1668,19 @@ function blip(f = 880){ // короткий сигнал отсчёта 3-2-1
     g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
     o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.14); } catch (e) {}
 }
+/* Голос: синтезатор речи телефона, русский. Нужен, чтобы не бегать к экрану между пунктами. */
+let sayRef = null, sayT = 0;
+function say(text, delay = 0){
+  if (S.settings.voice === false || !('speechSynthesis' in window) || !text) return;
+  clearTimeout(sayT);
+  sayT = setTimeout(() => { try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    const m = sayRef = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().find(v => /^ru/i.test(v.lang));   // sayRef — чтобы Chrome не оборвал фразу
+    m.lang = 'ru-RU'; if (v) m.voice = v; speechSynthesis.speak(m);
+  } catch (e) {} }, delay);
+}
+const hush = () => { clearTimeout(sayT); try { speechSynthesis.cancel(); } catch (e) {} };
+const saySec = n => n === 60 ? 'одна минута' : n === 90 ? 'полторы минуты' : `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'секунда' : [2,3,4].includes(n % 10) && ![12,13,14].includes(n % 100) ? 'секунды' : 'секунд'}`;
 function buzz(p){ if (S.settings.vibration && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
 const Wake = {
   want:false, lock:null, video:null, mode:'none',
@@ -1563,12 +1737,15 @@ function showRest(){
     if (r === 'skip') endRest(false); else { cur.restEndsAt += (+r) * 1000; cur.restTotal = Math.max(1, cur.restTotal + (+r)); save(); restTick(); } };
   clearInterval(restIv); restIv = setInterval(restTick, 250); restTick();
 }
+let restSaid = '';
 function restTick(){
   const cur = S.current; if (!cur || !cur.restEndsAt) return;
   const left = cur.restEndsAt - Date.now();
   const el = $('#restT'), pr = $('#restP');
   if (left <= 0) { endRest(true); return; }
   const s = Math.ceil(left / 1000);
+  if (s <= 10 && cur.restTotal > 20 && restSaid !== cur.session.id + cur.restEndsAt) { restSaid = cur.session.id + cur.restEndsAt; const e = cur.session.exercises[cur.exIdx];   // за 10 с до подхода
+    if (e && !isComplete(e)) say(`Приготовься: ${exName(e.variant)}, ${e.dosing === 'test' ? 'на максимум' : e.unit === 'sec' ? saySec(nextTarget(e)) : `цель ${nextTarget(e)}`}`); }
   if (el) el.textContent = Math.floor(s / 60) + ':' + pad(s % 60);
   if (pr) pr.style.width = (100 - left / (cur.restTotal * 10)) + '%';
 }
@@ -1928,56 +2105,67 @@ function clockTick(){
 }
 function startClock(){ if (!clockIv) clockIv = setInterval(clockTick, 1000); clockTick(); }
 /* Пошаговая разминка: один пункт на экране — анимация «как делать», подсказки, большой таймер.
-   Таймер идёт по часам (Date.now). Когда время пункта вышло — сигнал, пункт отмечен, 5 с «приготовься» и следующий стартует сам.
+   Таймер идёт по часам (Date.now). Когда время пункта вышло — сигнал, пункт отмечен, «приготовься» (голос называет пункт; 7 с, у снарядов 12) и следующий стартует сам.
+   Пункты из двух частей (вперёд/назад, правая/левая) переключаются сами на половине времени. После последнего пункта сразу тренировка.
    Состояние в S.current.warm: idx — текущий пункт, run — {mode:'prep'|'go', endsAt} или null, left — сколько осталось на паузе. */
-const WARM_PREP = 5, RING_C = 2 * Math.PI * 54;
+const WARM_PREP = 7, prepOf = it => it.prep != null ? it.prep : WARM_PREP, RING_C = 2 * Math.PI * 54;
 function warmLeft(w, it){ return w.run ? Math.max(0, (w.run.endsAt - Date.now()) / 1000) : (w.left != null ? w.left : it.sec); }
 function warmFix(w){ // старые данные (до пошаговой разминки) и границы индекса
   if (w.idx == null) { const k = w.items.findIndex(i => !w.done[i.id]); w.idx = k < 0 ? w.items.length : k; w.run = null; w.left = null; }
   delete w.timer;
   w.idx = clamp(w.idx, 0, w.items.length);
 }
+const firstEx = () => { const e = S.current.session.exercises[0]; return {name:exName(e.variant), goal:e.dosing === 'test' ? 'на максимум' : e.unit === 'sec' ? saySec(nextTarget(e)) : `цель ${nextTarget(e)}`}; };
+const warmNext = w => w.items.slice(w.idx + 1).find(x => !w.done[x.id]);
+const warmPart = (w, it) => { const n = (it.parts || []).length; if (!n) return 0; if (!w.run && w.left == null || w.run && w.run.mode === 'prep') return 0;
+  return clamp(Math.floor((1 - warmLeft(w, it) / it.sec) * n), 0, n - 1); };
+function warmSay(it, nextName){                           // что сказать, когда пункт выбран
+  if (it.rest) return `Отдых, ${saySec(it.sec)}. Потом: ${nextName}`;
+  const p = it.parts && it.parts[0].first;
+  return `Дальше: ${it.name.replace(/:/g, ',')}. ${it.reps ? it.note.split(' — ')[0] : saySec(it.sec)}.${p ? ' ' + p + '.' : ''}`;
+}
 function renderWarmup(){
   const cur = S.current, w = cur.warm; warmFix(w);
+  if (w.idx >= w.items.length) { finishWarmup(false); return; }     // всё сделано — сразу тренировка, без экрана «Разминка готова»
   const n = w.items.length, it = w.items[w.idx], doneN = w.items.filter(i => w.done[i.id]).length;
   const head = `<div class="whead"><button class="iconb" data-act="endEarly" aria-label="Завершить">${ic('close')}</button>
-      <div class="t">Разминка <span class="mu">${it ? `${w.idx + 1} из ${n}` : 'готова'}</span></div>${clockHTML()}</div>
+      <div class="t">Разминка <span class="mu">${w.idx + 1} из ${n}</span></div>${clockHTML()}</div>
     <div class="wseg">${w.items.map((x, i) => `<i class="${w.done[x.id] ? 'done' : ''}${i === w.idx ? ' cur' : ''}"></i>`).join('')}</div>${domsBtn(cur.session.precheck)}`;
-  const list = `<details class="wlist"${it ? '' : ' open'}><summary>${ic('list')}Весь план · ${doneN} из ${n} · ~${w.min} мин</summary>
+  const list = `<details class="wlist"><summary>${ic('list')}Весь план · ${doneN} из ${n} · ~${w.min} мин</summary>
       ${w.items.map((x, i) => `<div class="wu ${w.done[x.id] ? 'on' : ''}${i === w.idx ? ' cur' : ''}" data-act="wjump" data-arg="${i}" role="button">
         <span class="box" data-act="wtog" data-arg="${x.id}" role="checkbox" aria-checked="${!!w.done[x.id]}">${ic('check')}</span>
         <span class="txt">${esc(x.name)}<small>${esc(x.note)}</small></span><span class="dur">${x.reps ? '×' + x.reps : fmtS(x.sec)}</span></div>`).join('')}
       ${w.tips.length ? `<div class="ban info">${w.tips.map(esc).join('<br>')}</div>` : ''}
       <button class="btn ghost" data-act="wskip">Пропустить разминку</button></details>`;
-  if (!it) {
-    app.innerHTML = `${head}<div class="card wfin"><div class="wfin-ic">${ic('check')}</div><h2>Разминка готова</h2>
-      <p class="mu">${doneN} из ${n} пунктов · идёт <b data-clock></b></p><p class="mu" style="margin:0">Первое упражнение: ${esc(exName(cur.session.exercises[0].variant))}</p></div>${list}`;
-    setBar(`<button class="btn pri" data-act="wdone">К тренировке ${ic('next')}</button>`);
-  } else {
-    const next = w.items.slice(w.idx + 1).find(x => !w.done[x.id]);
-    app.innerHTML = `${head}<div class="card wstep">
-        <h2>${esc(it.name)}</h2><p class="wnote">${esc(it.note)}</p>
-        <div class="wrow"><div id="wanim"></div>
-          <div class="wtimer" data-act="wplay" role="button" aria-label="Старт или пауза">
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="54"/><circle class="bar" id="wring" cx="60" cy="60" r="54" stroke-dasharray="${RING_C.toFixed(1)}"/></svg>
-            <div class="wt"><b id="wtime"></b><small id="wstate"></small></div></div></div>
-        ${it.cues && it.cues.length ? `<ol class="cues">${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
-        ${it.wcheck ? `<button class="btn ghost" data-act="wristFail" style="margin-top:8px">Больно больше 3 — без тяг и виса</button>` : ''}
-        <p class="mu wnext">${next ? `Дальше: ${esc(next.name)}` : 'Это последний пункт'}</p></div>
-      ${list}<button class="btn ghost" data-act="wdone" style="margin-top:4px">К тренировке ${ic('next')}</button>`;
-    mountPlayer($('#wanim'), it.demo || 'w:pulse', true);
-    setBar(`<div class="wctl"><button class="iconb" data-act="wprev" aria-label="Предыдущий пункт"${w.idx ? '' : ' disabled'}>${ic('prev')}</button>
-      <button class="btn pri" data-act="wplay" id="wplayb"></button>
-      <button class="iconb" data-act="wnext" aria-label="Готово, следующий пункт">${ic('skip')}</button></div>`);
-  }
+  const next = warmNext(w);
+  app.innerHTML = `${head}<div class="card wstep">
+      <h2>${esc(it.name)}</h2><p class="wnote">${esc(it.note)}</p>
+        ${it.parts ? `<div class="wparts">${it.parts.map(p => `<span>${esc(p.n)}</span>`).join('')}</div>` : ''}
+      <div class="wrow"><div id="wanim"></div>
+        <div class="wtimer" data-act="wplay" role="button" aria-label="Старт или пауза">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="54"/><circle class="bar" id="wring" cx="60" cy="60" r="54" stroke-dasharray="${RING_C.toFixed(1)}"/></svg>
+          <div class="wt"><b id="wtime"></b><small id="wstate"></small></div></div></div>
+      ${it.cues && it.cues.length ? `<ol class="cues">${it.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+      ${it.wcheck ? `<button class="btn ghost" data-act="wristFail" style="margin-top:8px">Больно больше 3 — без тяг и виса</button>` : ''}
+      <p class="mu wnext">${`Дальше: ${next ? esc(next.name) : `тренировка — ${esc(firstEx().name)}`}`}</p></div>
+    ${list}<button class="btn ghost" data-act="wdone" style="margin-top:4px">К тренировке ${ic('next')}</button>`;
+  const w3 = String(it.demo || 'w:pulse').startsWith('w:') && (it.demo || 'w:pulse').slice(2);
+  if (w3) mountWarm3($('#wanim'), w3, it.parts, () => {
+    if (!w.run || w.run.mode !== 'go') return null;
+    const n = (it.parts || [1]).length, el = it.sec - warmLeft(w, it), one = it.sec / n, part = warmPart(w, it), t = Math.max(0, el - part * one);
+    return {part, u:it.reps1 ? t / (one / it.reps1) : t / (WARM3[w3].T || 2)}; });
+  else mountPlayer($('#wanim'), it.demo, true);
+  setBar(`<div class="wctl"><button class="iconb" data-act="wprev" aria-label="Предыдущий пункт"${w.idx ? '' : ' disabled'}>${ic('prev')}</button>
+    <button class="btn pri" data-act="wplay" id="wplayb"></button>
+    <button class="iconb" data-act="wnext" aria-label="Готово, следующий пункт">${ic('skip')}</button></div>`);
   requestAnimationFrame(() => app.style.setProperty('--pb', (bar.offsetHeight + 20) + 'px'));
   workoutActs();
-  const reset = i => { w.idx = clamp(+i, 0, n); w.run = null; w.left = null; save(); window.scrollTo(0, 0); renderWarmup(); };
+  const reset = i => { w.idx = clamp(+i, 0, n - 1); w.run = null; hush(); w.left = null; save(); window.scrollTo(0, 0); renderWarmup(); };
   ACT.wplay = () => { const it = w.items[w.idx]; if (!it) return; unlockAudio();
     if (it.reps) { if (w.run) { w.run = null; save(); warmUI(); } else warmAdvance(); return; }   // пробный подход: «Сделал»
     if (w.run && w.run.mode === 'go') { w.left = warmLeft(w, it); w.run = null; }                       // пауза
     else if (w.run && w.run.mode === 'prep') { w.run = {mode:'go', endsAt:Date.now() + it.sec * 1000}; } // начать сразу
-    else { w.run = {mode:'go', endsAt:Date.now() + (w.left != null ? w.left : it.sec) * 1000}; w.left = null; } // старт / продолжить
+    else { if (w.left == null && it.parts && it.parts[0].first) say(it.parts[0].first); w.run = {mode:'go', endsAt:Date.now() + (w.left != null ? w.left : it.sec) * 1000}; w.left = null; } // старт / продолжить
     save(); warmUI(); };
   ACT.wnext = () => { unlockAudio(); warmAdvance(); };
   ACT.wprev = () => { if (w.idx > 0) reset(w.idx - 1); };
@@ -2000,8 +2188,10 @@ function warmAdvance(){ // текущий пункт выполнен → сле
   const w = S.current.warm, it = w.items[w.idx]; if (!it) return;
   w.done[it.id] = true;
   const k = w.items.findIndex((x, i) => i > w.idx && !w.done[x.id]);
-  w.idx = k < 0 ? w.items.length : k; w.left = null;
-  w.run = k < 0 ? null : {mode:'prep', endsAt:Date.now() + WARM_PREP * 1000};
+  if (k < 0) { const f = firstEx(); say(`Разминка готова. Первый подход: ${f.name}, ${f.goal}`, 700); finishWarmup(false); return; }
+  const nx = w.items[k], pr = prepOf(nx); w.idx = k; w.left = null; w._part = 0; w._soon = false;
+  w.run = pr ? {mode:'prep', endsAt:Date.now() + pr * 1000} : {mode:'go', endsAt:Date.now() + nx.sec * 1000};
+  const af = warmNext(w); say(warmSay(nx, af ? af.name.replace(/:/g, ',') : firstEx().name), 700);
   save(); window.scrollTo(0, 0); renderWarmup();
 }
 function warmUI(){
@@ -2014,12 +2204,13 @@ function warmUI(){
     const t = $('.wtimer'); if (t) t.className = 'wtimer reps'; return;
   }
   const L = warmLeft(w, it), mode = w.run ? w.run.mode : (w.left != null ? 'paused' : 'idle');
-  const frac = mode === 'prep' ? L / WARM_PREP : L / it.sec;
+  const frac = mode === 'prep' ? L / (prepOf(it) || 1) : L / it.sec;
   set('#wtime', mode === 'prep' ? String(Math.ceil(L)) : fmtS(Math.ceil(L)));
   set('#wstate', {prep:'приготовься', go:'осталось', paused:'пауза', idle:'нажми старт'}[mode]);
   set('#wplayb', {prep:`${ic('play')}Начать сейчас`, go:`${ic('pause')}Пауза`, paused:`${ic('play')}Продолжить`, idle:`${ic('play')}Старт · ${fmtS(it.sec)}`}[mode], 'innerHTML');
   const ring = $('#wring'); if (ring) ring.style.strokeDashoffset = (RING_C * (1 - clamp(frac, 0, 1))).toFixed(1);
   const t = $('.wtimer'); if (t) t.className = 'wtimer ' + mode;
+  const part = warmPart(w, it); document.querySelectorAll('.wparts span').forEach((el, i) => el.classList.toggle('on', i === part));
 }
 function warmTick(){
   const cur = S.current; if (!cur || cur.phase !== 'warmup' || !cur.warm) { clearInterval(warmIv); return; }
@@ -2029,6 +2220,11 @@ function warmTick(){
     if (w.run.mode === 'prep') { w.run = it.reps ? null : {mode:'go', endsAt:w.run.endsAt + it.sec * 1000}; blip(1320); buzz(150); save(); }
     else { buzz([200, 100, 200]); beep(); warmAdvance(); return; }
   } else if (sec <= 3 && sec !== w._blip) { w._blip = sec; blip(880); }
+  if (w.run && w.run.mode === 'go' && L > 0) {
+    const part = warmPart(w, it);
+    if (part !== (w._part || 0)) { w._part = part; if (part) { blip(1320); buzz(150); say(it.parts[part].say, 150); } }
+    if (it.rest && it.sec > 20 && L <= 12 && !w._soon) { w._soon = true; const nx = warmNext(w); say(`Приготовься: ${nx ? nx.name.replace(/:/g, ',') : `${firstEx().name}, ${firstEx().goal}`}`); }
+  }
   warmUI();
 }
 function finishWarmup(skipped){
@@ -2739,7 +2935,7 @@ function renderSettings(){
            <button class="btn" data-act="cloudNow">Отправить в Drive сейчас</button><button class="btn ghost" data-act="cloudOff">Выключить копию в Drive</button>`
         : `<p class="mu" style="margin:8px 0 0">Копия в Google Drive выключена.</p>`; })()}</div>
     <h3>Профиль (для отчёта)</h3><div class="card">${profRow('age', 'Возраст', 'лет')}${profRow('height', 'Рост', 'см')}</div>
-    <h3>Сигналы</h3>${tog('sound', 'Звук в конце отдыха')}${tog('vibration', 'Вибрация в конце отдыха')}
+    <h3>Сигналы</h3>${tog('sound', 'Звук в конце отдыха')}${tog('voice', 'Голос: что делать дальше')}${tog('vibration', 'Вибрация в конце отдыха')}
       <button class="btn ghost" data-act="testSig">Проверить сигнал</button>
     <h3>Снаряжение</h3>${tog('hasBand', 'Есть резинка для подтягиваний')}
     <h3>Самочувствие</h3>${tog('wristWatch', 'Отметка запястья «Перед тренировкой»')}<p class="mu" style="font-size:14px;margin:0 0 8px">Больше 3 из 10 — без перекладины и колец, отжимания на кулаках. Выключи, когда пройдёт.</p>
@@ -2756,7 +2952,8 @@ function renderSettings(){
   ACT.prof = a => { const [k, d] = a.split('|'); st.profile[k] = clamp(st.profile[k] + (+d), k === 'age' ? 10 : 120, k === 'age' ? 99 : 230); save(); renderSettings(); };
   ACT.importJson = () => $('#impf').click();
   ACT.tog = k => { st[k] = !st[k]; save(); renderSettings(); };
-  ACT.testSig = () => { unlockAudio(); const s = st.sound, v = st.vibration; beep(); buzz([300, 120, 300]); if (!s && !v) toast('Звук и вибрация выключены'); };
+  ACT.testSig = () => { unlockAudio(); const s = st.sound, v = st.vibration; beep(); buzz([300, 120, 300]); say('Дальше: вис на перекладине', 700);
+    if (!s && !v && !st.voice) toast('Все сигналы выключены'); else if (st.voice && !('speechSynthesis' in window)) toast('Этот браузер не умеет говорить'); };
   ACT.rest = a => { const [k, d] = a.split('|'); st.rest[k] = clamp(st.rest[k] + (+d), 15, 600); save(); renderSettings(); };
   ACT.max = a => { const [k, d] = a.split('|'); S.maxes[k] = clamp(S.maxes[k] + (+d), 0, 100); save(); renderSettings(); };
   ACT.cor = a => { const [i, d] = a.split('|'); st.corridor[+i] = clamp(Math.round((st.corridor[+i] + (+d)) * 10) / 10, 40, 150); if (st.corridor[0] > st.corridor[1]) st.corridor.reverse(); save(); renderSettings(); };
