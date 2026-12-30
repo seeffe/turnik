@@ -838,7 +838,8 @@ function fixedStep(variant){
     const e = (c[i].exercises || []).find(x => x.variant === variant && x.sets.length);
     if (!e) continue;
     const vals = e.sets.filter(st => st.variant === variant && !st.assisted).map(st => st.reps ?? st.seconds ?? 0);
-    const ok = !e.replaced.length && vals.length >= e.plannedSets && vals.every(v => v >= e.target) && effBand(c[i].effort ?? EFF_DEFAULT) <= 3;
+    // full — подходы были срезаны из-за крепатуры: сделано меньше плана, цель не растёт
+    const ok = !e.full && !e.replaced.length && vals.length >= e.plannedSets && vals.every(v => v >= e.target) && effBand(c[i].effort ?? EFF_DEFAULT) <= 3;
     return ok ? e.target + (e.unit === 'sec' ? 2 : 1) : 0;
   }
   return 0;
@@ -904,7 +905,7 @@ function mkEx(s, variant, d, i){
   return { id:'e'+i+'_'+variant, base:s.base, variant, dosing: e.unit === 'sec' ? 'hold' : s.dosing, from:s.from || null,
     unit:e.unit, perSide:!!e.perSide, range:d.range || null, plannedSets:d.sets, target:d.target,
     total:d.total || null, perSet:d.perSet || null, rest:d.rest, core:!!s.core, swappedFrom:s.swappedFrom || null,
-    ...(d.full ? {full:d.full} : {}), ...(s.domsSwap ? {domsSwap:true} : {}), sets:[], replaced:[], below:false, skipped:false, done:false };
+    ...(d.full ? {full:d.full} : {}), ...(s.domsSwap ? {domsSwap:true, domsBase:s.domsBase || s.swappedFrom} : {}), sets:[], replaced:[], below:false, skipped:false, done:false };
 }
 function planExercises(o){
   let slots = o.kind === 'home' ? CONFIG.home.slice() : CONFIG.blocks[o.tplBlock][o.plan].slice();
@@ -929,7 +930,7 @@ function planExercises(o){
       if (!s.core) { if (o.dropped) o.dropped.push(variant); return null; }
       s = wristCoreSlot(variant, o.pc); variant = s.base;
     }
-    if (isLungeEx(variant) && domsCut(variant, o.pc)) { s = {...CONFIG.lungeSwap, swappedFrom:s.swappedFrom || variant}; variant = s.base; }   // приседания, усложнённые до выпадов, при крепатуре — снова приседания
+    if (isLungeEx(variant) && domsCut(variant, o.pc)) { s = {...CONFIG.lungeSwap, swappedFrom:s.swappedFrom || variant, domsBase:s.base}; variant = s.base; }   // приседания, усложнённые до выпадов, при крепатуре — снова приседания
     const d = dose(s, variant, o);
     if (o.tplBlock >= 2 && variant === 'pushup' && s.dosing === 'pct60' && d.target >= CONFIG.decline.atReps) {
       variant = 'pushup_decline'; d.target = Math.max(CONFIG.pct.min, Math.floor(d.target * CONFIG.decline.factor));
@@ -1631,6 +1632,10 @@ function domsReplan(ses){
     if (e.skipReason === 'doms') { e.skipReason = null; e.forceDone = false; e.skipped = false; e.done = false; }
     if (e.done || e.forceDone || e.skipped) return;                     // уже закончено — не трогаем
     if (e.orig && !e.sets.length) e = ses.exercises[k] = e.orig;
+    else if (e.domsSwap && !e.sets.length && !domsCut('bulgarian', pc)) {   // выпады заменили ещё на старте, а крепатура ниже (или не в ногах) — вернуть
+      const b = e.domsBase || e.swappedFrom, ov = S.settings.variantOverrides[b], v = ov && variantOk(ov, ses.tplBlock || 1) ? ov : b, slot = {base:b, dosing:'fixed'};
+      if (EXD(v) && !ses.exercises.some(x => x !== e && x.variant === v)) e = ses.exercises[k] = mkEx(slot, v, dose(slot, v, {kind:ses.type, week:ses.week, deload:ses.deload, tplBlock:ses.tplBlock, pc, easy:ses.easy}), k);
+    }
     if (e.full) { e.plannedSets = e.full.sets; e.total = e.full.total; delete e.full; }
     if (isComplete(e)) return;
     if (rest) { if (domsHits(e.variant, pc)) { e.skipped = !e.sets.length; e.skipReason = 'doms'; e.forceDone = true; } return; }
@@ -2057,7 +2062,7 @@ function finishSession(){
     ses.testResult = {...(ses.testResult || {}), before, after, measured, ...(rec.sides ? {sides:rec.sides} : {})};
   } else {
     ses.exercises.forEach(e => {        // верх диапазона во всех подходах (fixed — повторы, hold — секунды)
-      if (!['fixed', 'hold'].includes(e.dosing) || !e.range || !e.done || e.replaced.length || e.domsSwap) return;   // приседания вместо выпадов из-за крепатуры — не повод усложнять
+      if (!['fixed', 'hold'].includes(e.dosing) || !e.range || !e.done || e.replaced.length || e.domsSwap || e.full) return;   // приседания вместо выпадов из-за крепатуры — не повод усложнять; full — подходы срезаны
       e.top = e.sets.length >= e.plannedSets && e.sets.every(st => (st.reps ?? st.seconds ?? 0) >= e.range[1] && !st.assisted);
     });
     S.flags.easyNext = false;          // облегчённая тренировка использована
@@ -2089,6 +2094,7 @@ function autoAdjust(ses){
   const prior = counted().filter(x => x !== ses);
   const prevOf = pred => { for (let k = prior.length - 1; k >= 0; k--) { const pe = (prior[k].exercises || []).find(pred); if (pe) return {s:prior[k], e:pe}; } return null; };
   const cold = x => x.precheck && x.precheck.place !== 'home' && x.precheck.temp <= 0;
+  const sore = (x, e) => !!x.precheck && x.precheck.doms >= CONFIG.precheck.domsReduce && domsHits(e.variant, x.precheck);
   const add = (text, undo) => { S.flags.changes.push({id:uid(), text, undo}); S.flags.log.push({date:ses.date, text}); };
   const setVariant = (base, to) => { const prev = S.settings.variantOverrides[base] || null; S.settings.variantOverrides[base] = to; return {t:'variant', base, prev}; };
   ses.exercises.forEach(e => {
@@ -2104,7 +2110,8 @@ function autoAdjust(ses){
       if (p && p.s.type !== 'test' && p.e.failed && !p.e.skipReason && !p.e.adjFail) {   // тест цепочку провалов не продолжает
         e.adjFail = true;
         const key = maxKeyFor(e), to = regressionFor(e.variant, blk);
-        if (cold(ses) && cold(p.s)) add(`${exName(e.variant)}: не выполнено 2 раза подряд, но оба раза мороз и перчатки — план не снижаю.`, null);
+        if (sore(ses, e) || sore(p.s, p.e)) add(`${exName(e.variant)}: не выполнено 2 раза подряд, но из-за крепатуры — план не снижаю.`, null);
+        else if (cold(ses) && cold(p.s)) add(`${exName(e.variant)}: не выполнено 2 раза подряд, но оба раза мороз и перчатки — план не снижаю.`, null);
         else if (key && S.maxes[key] > 1) { const prev = S.maxes[key]; S.maxes[key] = prev - 1;
           add(`Снизил максимум «${MAXL[key]}»: ${prev} → ${prev - 1}. Не выполнено 2 тренировки подряд.`, {t:'max', key, prev}); }
         else if (to) add(`Упростил: ${exName(e.variant)} → ${exName(to)}. Не выполнено 2 тренировки подряд.`, setVariant(e.base, to));
@@ -2388,7 +2395,7 @@ function renderProgress(){
       <li>Повторы растут сами: следующая цель — не меньше, чем ты сделал в прошлый раз. В упражнениях с диапазоном (выпады, пресс, пайк, удержания): все подходы на цель и тяжесть до 65% — в следующий раз +1 повтор (+2 с), пока не дойдёшь до верха.</li>
       <li>Ноги и пресс из теста: рабочий подход — не меньше ~45% максимума (в пределах диапазона).</li>
       <li>Верх диапазона во всех подходах 2 тренировки подряд — упражнение усложняется. Если тяжесть была больше 65% («очень» или «предел»), ждёт ещё одну.</li>
-      <li>Не выполнил 2 тренировки подряд — максимум −1 или более лёгкий вариант. Мороз и перчатки оба раза — не снижает.</li>
+      <li>Не выполнил 2 тренировки подряд — максимум −1 или более лёгкий вариант. Мороз и перчатки оба раза или крепатура 4+ в этой зоне — не снижает.</li>
       <li>Крепатура 4–6 — на подход меньше у упражнений на больную зону; 7+ — отдых. Оценку можно поменять по ходу: пересчитаются только оставшиеся подходы. Пропуск из-за крепатуры — не провал.</li>
       <li>Дважды подряд «легко» (до 25%) и всё выполнено — следующая тренировка будет тестом, цели вырастут по нему.</li>
       <li>«Предел» (больше 85%) — следующая тренировка на 1 подход легче.</li>
@@ -2498,11 +2505,11 @@ function exportJson(){
 }
 function exportCsv(){
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','weather','place','temp_c','ran','duration_min','duration_sec','warmup_sec','effort_pct','notes']];
+  const rows = [['date','type','block','week','status','exercise','variant','set','target','reps','seconds','assisted','shift','sleep_h','doms','doms_at','weather','place','temp_c','ran','duration_min','duration_sec','warmup_sec','effort_pct','notes']];
   S.sessions.forEach(s => {
     const pc = s.precheck || {};
-    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.effort ?? '', s.notes]);
-    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.effort ?? '', s.notes])));
+    if (!s.exercises.length) rows.push([s.date, s.type, s.block, s.week, s.status, '', '', '', '', '', '', '', pc.shift, pc.sleepH, pc.doms, pc.doms ? DOMS_AT[pc.domsAt] || '' : '', pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.effort ?? '', s.notes]);
+    s.exercises.forEach(e => e.sets.forEach((st, i) => rows.push([s.date, s.type, s.block, s.week, s.status, exName(e.base), exName(st.variant || e.variant), i + 1, st.target, st.reps ?? '', st.seconds ?? '', st.assisted ? 1 : 0, pc.shift, pc.sleepH, pc.doms, pc.doms ? DOMS_AT[pc.domsAt] || '' : '', pc.weather, pc.place, pc.temp, pc.ran ? 1 : 0, s.durationMin, s.durationSec ?? '', s.warmup ? s.warmup.sec ?? '' : '', s.effort ?? '', s.notes])));
   });
   download(`turnik-history-${ymd()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
   S.settings.lastExport = Date.now(); save(); toast('CSV готов');
